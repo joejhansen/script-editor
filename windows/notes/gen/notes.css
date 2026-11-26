@@ -219,12 +219,13 @@
 }
 
 .note-popover {
-  position: relative;
-  background: var(--note-bg);
-  border: 1px solid var(--note-border);
-  border-radius: var(--note-radius-lg);
-  box-shadow: var(--note-shadow);
-  overflow: hidden;
+    position: relative;
+    background: var(--chrome);
+    border: 1px solid var(--line);
+    border-radius: var(--note-radius-lg);
+    box-shadow: var(--note-shadow);
+    overflow: hidden;
+    width: max-content;
 }
 
 .note-popover__caret {

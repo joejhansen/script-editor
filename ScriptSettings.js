@@ -275,11 +275,10 @@ function LoadElSetting(el) {
  * @param {HTMLElement} parent 
  * @returns {number}
  */
-export function getChildElementIndex(child, parent) {
-    for (let i = 0; i < parent.childElementCount; i++) {
-        if (parent.children[i] === child) return i;
-    }
-    return -1;
+export function getChildElementIndex(child) {
+    if (child.parentElement === null) return -1
+    return Array.from(child.parentElement.children).indexOf(child)
+
 }
 export class Settings {
     /**

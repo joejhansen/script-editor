@@ -1,3 +1,4 @@
+import { AddNotePopover } from "./AddNotePopover.js"
 import { handleTextStyling, STYLE_CLASSES } from "./InlineStyling.js"
 import { saveCurrentScreenplay, tryGetLastScreenplay } from "./LocalStorage.js"
 import { Notes } from "./Notes.js"
@@ -143,7 +144,7 @@ export function handleKeyDown(event, state, scriptWrapper, fileNameInput) {
 export function handleKeyUp(event, state, scriptWrapper, CurrentPageTracker, fileNameInput) { // globals
     event.stopPropagation();
     const [child, currentPage] = getScriptElementAndCurrentPage(document.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
-    CurrentPageTracker.value = getChildElementIndex(currentPage, scriptWrapper) + 1
+    CurrentPageTracker.value = getChildElementIndex(currentPage) + 1
     if (ARROW_KEYS.includes(event.key)) handleArrowKeysUp(event, child, currentPage, state)
 }
 
@@ -231,7 +232,7 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
         newElement.innerHTML = '<br>';
         currentPage.insertBefore(newElement, el)
         if (currentPage.scrollHeight > PIXELS_PER_INCH * DEFAULT_PAGE_HEIGHT_INCHES) reformatScreenplay(el, currentPage, scriptWrapper, state, fileNameInput)
-        currentPageTracker.value = getChildElementIndex(newElement.parentElement, scriptWrapper) + 1
+        currentPageTracker.value = getChildElementIndex(newElement.parentElement) + 1
         if (el.dataset.suggestion) el.dataset.suggestion = "";
         if (el.textContent && el.tagName === "CHARACTER") handleUnfocusCharacter(el, state.Script)
         else if (el.textContent && ["SHOT", "TRANSITION", "SCENEHEADING"].includes(el.tagName)) el.innerHTML = el.innerHTML.toUpperCase();
@@ -270,7 +271,7 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
     currentPage.insertBefore(newElement, el.nextSibling)
     if (currentPage.scrollHeight > PIXELS_PER_INCH * DEFAULT_PAGE_HEIGHT_INCHES) reformatScreenplay(el, currentPage, scriptWrapper, state, fileNameInput)
     setCursorPosition(newElement, 0, state.Navigation)
-    currentPageTracker.value = getChildElementIndex(newElement.parentElement, scriptWrapper) + 1
+    currentPageTracker.value = getChildElementIndex(newElement.parentElement) + 1
 
     if (el.dataset.suggestion) el.dataset.suggestion = "";
     if (el.textContent && el.tagName === "CHARACTER") handleUnfocusCharacter(el, state.Script)
@@ -565,7 +566,7 @@ function setLastCharactersUsed(str, script) { // globals
  */
 export function handleOnClick(e, state, scriptWrapper, fileNameInput, currentPageTracker) {
     const [el, currentPage] = getScriptElementAndCurrentPage(document.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
-    currentPageTracker.value = getChildElementIndex(currentPage, scriptWrapper) + 1
+    currentPageTracker.value = getChildElementIndex(currentPage) + 1
     switchLastFocusedElement(el, state.Navigation)
 }
 
@@ -659,11 +660,13 @@ export function stripCharacterExtenstion(str) {
 
 /**
  * @param {Event} e 
- * @param {state} state 
+ * @param {State} state 
  * @param {HTMLElement} scriptWrapper 
- * @param {HTMLInputElement} fileNameInput 
+ * @param {HTMLInputElement} fileNameInput
+ * @param {AddNotePopover} addNotePopoverEl  
  */
-export function handleShowAddNotePopover(e, state, scriptWrapper, fileNameInput) {
+export function handleShowAddNotePopover(e, state, scriptWrapper, fileNameInput, addNotePopoverEl) {
     
-    const [curentEl, _] = getScriptElementAndCurrentPage(window.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
+    const [currentEl, _] = getScriptElementAndCurrentPage(window.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
+    addNotePopoverEl.show(currentEl, state.Notes)
 }

@@ -122,13 +122,13 @@ export class HeaderMenu extends HTMLElement {
                     },
                     {
                         name: 'Font', items: [
-                            { select: FONTS.map(f => [f, f]), cmd: 'fontName', title: 'Font' },
-                            { select: SIZES, cmd: 'fontSize', title: 'Size', def: '3' },
+                            { select: FONTS.map(f => [f[0].toLowerCase(), f]), cmd: 'fontName', title: 'Font', id: "font-select" },
+                            { select: SIZES, cmd: 'fontSize', title: 'Size', def: '3', id: "size-select" },
                             { br: 1 },
-                            { icon: 'bold', title: 'Bold', cmd: 'bold', state: 'bold' },
-                            { icon: 'italic', title: 'Italic', cmd: 'italic', state: 'italic' },
-                            { icon: 'underline', title: 'Underline', cmd: 'underline', state: 'underline' },
-                            { icon: 'strike', title: 'Strikethrough', cmd: 'strikeThrough', state: 'strikeThrough' }
+                            { icon: 'bold', title: 'Bold', cmd: 'bold', state: 'bold', id: "style-bold" },
+                            { icon: 'italic', title: 'Italic', cmd: 'italic', state: 'italic', id: "style-italic" },
+                            { icon: 'underline', title: 'Underline', cmd: 'underline', state: 'underline', id: "style-underline" },
+                            { icon: 'strike', title: 'Strikethrough', cmd: 'strikeThrough', state: 'strikeThrough', id: "style-strikeThrough" }
                         ]
                     },
                     {
@@ -211,7 +211,6 @@ export class HeaderMenu extends HTMLElement {
 
         /* ---------- renderer ---------- */
         const tabsEl = root.getElementById('tabs'), ribbon = root.getElementById('ribbon');
-        const stateBtns = [];
         function makeBtn(it) {
             const b = document.createElement('button'); b.type = 'button';
             b.className = 'btn' + (it.size === 'lg' ? ' lg' : '') + (it.cls ? ' ' + it.cls : '') + (!it.icon ? ' txt' : '');
@@ -220,8 +219,6 @@ export class HeaderMenu extends HTMLElement {
             b.innerHTML = (it.icon ? it.fill ? svgWithFill(it.icon, it.fill) : svg(it.icon) : '') + (it.label && (it.size === 'lg' || !it.icon || it.showLabel) ? `<span>${it.label}</span>` : '');
             b.onmousedown = e => e.preventDefault();               /* keep text selection in the page */
             if (it.toggle) { b.setAttribute('aria-pressed', !!it.on); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); it.fn(v) } }
-            // else b.onclick = () => { it.fn ? it.fn() : cmd(it.cmd, it.arg) };
-            if (it.state) stateBtns.push([b, it.state]);
             return b;
         }
         function makeSection(it) {
@@ -232,8 +229,6 @@ export class HeaderMenu extends HTMLElement {
             s.innerHTML = (it.icon ? it.fill ? svgWithFill(it.icon, it.fill) : svg(it.icon) : '') + (it.section && (it.size === 'lg' || !it.icon || it.showLabel) ? `<span>${it.section}</span>` : '');
             s.onmousedown = e => e.preventDefault();               /* keep text selection in the page */
             if (it.toggle) { s.setAttribute('aria-pressed', !!it.on); s.onclick = () => { const v = s.getAttribute('aria-pressed') !== 'true'; s.setAttribute('aria-pressed', v); it.fn(v) } }
-            // else s.onclick = () => { it.fn ? it.fn() : cmd(it.cmd, it.arg) };
-            if (it.state) stateBtns.push([s, it.state]);
             return s;
         }
         function makeSelect(it) {

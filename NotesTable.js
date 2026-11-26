@@ -245,6 +245,9 @@ export class NotesTable extends HTMLElement {
         }
         return false;
     }
+    addNoteRow(id, data, noteType, notes) {
+        this.shadowRoot.querySelector("table").appendChild(this.makeTableRow(data, id, noteType, notes))
+    }
     something() {
         console.log("here")
     }

@@ -4,20 +4,23 @@
  * which can nest (e.g. bold inside italics) to support combined styles.
  */
 
-export const STYLE_CLASSES = { b: "bold", i: "italic", u: "underline" };
-
+export const STYLE_CLASSES = { b: "bold", i: "italic", u: "underline", s: "strikethrough" };
+export const FONT_CLASSES = { t: "time", g: "georgia", a: "arial", v: "verdana", c: "courier" }
+export const SIZE_CLASSES = { "1": "eight", "2": "ten", "3": "twelve", "4": "fourteen", "5": "eighteen", "6": "twofour", "7": "threesix" }
 /**
  * @param {KeyboardEvent} event
  * @param {Element} editableRoot - the contenteditable host (e.g. your script-wrapper).
  *   Passed explicitly rather than derived from the selection, because a
  *   selection-derived boundary can accidentally collapse onto the exact
  *   style span you're trying to detect (see hasStyleAncestor below).
+ * @param {"b"|"u"|"i"|"s"|"t"|"g"|"a"|"v"|"c"|"1"|"2"|"3"|"4"|"5"|"6"|"7"|undefined} [styleChar=""] 
+ * TODO: Make this so that choosing a new font removes the old font and new size removes the old size.
  */
-export function handleTextStyling(event, editableRoot) {
-    const key = event.key.toLowerCase();
+export function handleTextStyling(event, editableRoot, styleChar = "") {
+    const key = styleChar.length ? styleChar : event.key.toLowerCase();
 
     event.preventDefault();
-    toggleStyle(STYLE_CLASSES[key], editableRoot);
+    toggleStyle(STYLE_CLASSES[key] ?? FONT_CLASSES[key] ?? SIZE_CLASSES[key], editableRoot);
 }
 /**
  * 

@@ -406,7 +406,7 @@ export function changeElementTo(el, newType, currentPage, navigation) {
 export function generateSceneProperty(el, state, scriptWrapper, fileNameInput) {
     const length = numAsClosestFraction(getSceneLength(el), 8)
     const lengthStr = length.whole + (length.numerator ? " " + length.numerator + "/" + length.denominator : "")
-    const pageNum = 1 + getChildElementIndex(getScriptElementAndCurrentPage(el, state, scriptWrapper, fileNameInput)[1], scriptWrapper)
+    const pageNum = 1 + getChildElementIndex(getScriptElementAndCurrentPage(el, state, scriptWrapper, fileNameInput)[1])
     const NewSceneProperties = document.importNode(ScenePropertyTemplate, true)
     NewSceneProperties.getElementsByClassName("scene-prop-length")[0].textContent = `Length: ${lengthStr}`
     NewSceneProperties.dataset['Length'] = lengthStr

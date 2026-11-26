@@ -423,11 +423,14 @@ export class Notes {
      * @param {HTMLElement} el 
      * @param {Object.<string,string>} data 
      * @param {string} noteType 
+     * @returns {string}
      */
     addNote(el, data, noteType) {
         /** @type {NoteMenu} */
         const noteMenu = this[noteType]
         const newUUID = noteMenu.newNote(data)
         el.id = newUUID;
+        
+        return newUUID
     }
 }

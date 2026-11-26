@@ -5,10 +5,14 @@ import { State } from "./State.js";
 import { handleBeforeInput, handleCopy, handleCut, handleElementPicker, handleFileInput, handleInput, handleKeyDown, handleKeyUp, handleMenuButtons, handleOnClick, handleOnLoad, handlePageTracker, handlePaste, handleShowAddNotePopover, handleVisibilityChange, toggleEditTitlePage } from "./EventHandlers.js";
 import { NotesTable } from "./NotesTable.js";
 import { HeaderMenu } from "./HeaderMenu.js";
+import { AddNotePopover } from "./AddNotePopover.js";
+import { handleTextStyling } from "./InlineStyling.js";
 /** @type {HeaderMenu} */
 const HeaderMenuEl = document.querySelector("header-menu")
 /** @type {NotesTable} */
 const NotesTableEl = document.querySelector("notes-table")
+/** @type {AddNotePopover} */
+const AddNotePopoverEl = document.querySelector("add-note-popover")
 const ScriptWrapper = document.getElementById("script-main");
 const FileNameInput = HeaderMenuEl.shadowRoot?.getElementById("file-name")
 const TitlePageButton = HeaderMenuEl.shadowRoot?.getElementById("title-page-toggle")
@@ -38,7 +42,8 @@ ScriptWrapper.addEventListener("copy", handleCopy)
 TitlePageButton.addEventListener("click", (e) => toggleEditTitlePage(e, state, ScriptWrapper, TitlePageButton))
 CurrentPageTracker.addEventListener("keydown", (e) => handlePageTracker(e, state, ScriptWrapper))
 document.getElementById("script-upload").addEventListener("change", (e) => handleFileInput(e, state, ScriptWrapper, FileNameInput, NotesTableEl))
-HeaderMenuEl.shadowRoot?.getElementById("add-note-button").addEventListener("click", (e) => handleShowAddNotePopover(e, state, ScriptWrapper, FileNameInput))
+
+HeaderMenuEl.shadowRoot?.getElementById("add-note-button").addEventListener("click", (e) => handleShowAddNotePopover(e, state, ScriptWrapper, FileNameInput, AddNotePopoverEl))
 HeaderMenuEl.shadowRoot?.getElementById("download-fdx").addEventListener("click", (e) => downloadFDX(e, state, TitlePageButton, FileNameInput))
 HeaderMenuEl.shadowRoot?.getElementById("download-pdf").addEventListener('click', (e) => downloadPDF(e, state.Navigation, TitlePageButton, FileNameInput))
 HeaderMenuEl.shadowRoot?.getElementById("new-blank").addEventListener("click", (e) => newBlankScript(state, ScriptWrapper, FileNameInput, NotesTableEl))
@@ -49,8 +54,6 @@ HeaderMenuEl.shadowRoot?.getElementById("element-types").addEventListener("chang
 HeaderMenuEl.shadowRoot?.getElementById("copy-button").addEventListener("click", handleCopy)
 HeaderMenuEl.shadowRoot?.getElementById("cut-button").addEventListener("click", (e) => handleCut(e, ScriptWrapper))
 HeaderMenuEl.shadowRoot?.getElementById("paste-button").addEventListener("click", (e) => handlePaste(e, state, ScriptWrapper))
-
-// NotesTable.makeNotesTable(NotesTableEl.shadowRoot, state.Notes)
 HeaderMenuEl.shadowRoot?.getElementById("all-notes-button").addEventListener("click", (e) => NotesTableEl.open(e))
 HeaderMenuEl.shadowRoot?.getElementById("script-note-table-button").addEventListener("click", (e) => NotesTableEl.open(e, "ScriptNotes"))
 HeaderMenuEl.shadowRoot?.getElementById("scenes-table-button").addEventListener("click", (e) => NotesTableEl.open(e, "SceneProps"))
@@ -62,10 +65,12 @@ HeaderMenuEl.shadowRoot?.getElementById("characters-table-button").addEventListe
 HeaderMenuEl.shadowRoot?.getElementById("sfx-table-button").addEventListener("click", (e) => NotesTableEl.open(e, "Sfx"))
 HeaderMenuEl.shadowRoot?.getElementById("vfx-table-button").addEventListener("click", (e) => NotesTableEl.open(e, "Vfx"))
 HeaderMenuEl.shadowRoot?.getElementById("props-table-button").addEventListener("click", (e) => NotesTableEl.open(e, "Props"))
-
-
-
-
+HeaderMenuEl.shadowRoot?.getElementById("style-bold").addEventListener("click", (e) => handleTextStyling(e, ScriptWrapper, "b"))
+HeaderMenuEl.shadowRoot?.getElementById("style-italic").addEventListener("click", (e) => handleTextStyling(e, ScriptWrapper, "i"))
+HeaderMenuEl.shadowRoot?.getElementById("style-underline").addEventListener("click", (e) => handleTextStyling(e, ScriptWrapper, "u"))
+HeaderMenuEl.shadowRoot?.getElementById("style-strikeThrough").addEventListener("click", (e) => handleTextStyling(e, ScriptWrapper, "s"))
+HeaderMenuEl.shadowRoot?.getElementById("font-select").addEventListener("change", (e) => handleTextStyling(e, ScriptWrapper, e.target.value))
+HeaderMenuEl.shadowRoot?.getElementById("size-select").addEventListener("change", (e) => handleTextStyling(e, ScriptWrapper, e.target.value))
 
 
 

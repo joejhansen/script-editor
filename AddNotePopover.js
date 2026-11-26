@@ -1,7 +1,7 @@
-import { Notes } from "./Notes";
-import { NotesTable } from "./NotesTable";
-import { getChildElementIndex } from "./ScriptSettings";
-import styles from "./windows/notes/add-note-popover.css" with {type: "css" };
+import { Notes } from "./Notes.js";
+import { NotesTable } from "./NotesTable.js";
+import { getChildElementIndex } from "./ScriptSettings.js";
+import styles from "./index.css" with {type: "css" };
 
 /** @typedef {{Page:string; Scene:string; Color: string; Content: string; DateModified: string; DateTime: string; Type: string; [key:string]:string}} ScriptNote */
 /** @typedef {{Page:string; Scene:string; Content: string; DateModified:string; DateTime:string; [key:string]:string}} Comment*/
@@ -14,14 +14,15 @@ import styles from "./windows/notes/add-note-popover.css" with {type: "css" };
 
 export class AddNotePopover extends HTMLElement {
     static styles = styles;
-    static templateId = "template-header"; // subclass sets this, or override templateId
+    static templateId = "template-add-note"; // subclass sets this, or override templateId
     /**@type {Object.<string,Object.<string, boolean>} */
     static TypeFields = {
         ScriptNotes: {
+            Page: false,
             Color: false,
             DateModified: false,
             DateTime: false,
-            Type: false,
+            Type: true,
         },
         Comments: {
             Page: false,
@@ -77,7 +78,11 @@ export class AddNotePopover extends HTMLElement {
         root.append(tpl.content.cloneNode(true));
         this.init?.(root);
     }
+    /**
+     * @param {ShadowRoot} root 
+     */
     init(root) {
+        root.querySelector("#cancel-add-note").addEventListener("click", (e) => this.hide())
     }
     /**
      * @param {number} pageNum 
@@ -85,7 +90,7 @@ export class AddNotePopover extends HTMLElement {
      * @returns 
      */
     changeNoteType(pageNum, noteType = "ScriptNotes") {
-        if (!TypeFields[noteType]) {
+        if (!AddNotePopover.TypeFields[noteType]) {
             console.warn(`${noteType} is not a valid note type.`);
             return false;
         }
@@ -114,15 +119,19 @@ export class AddNotePopover extends HTMLElement {
      * @param {string} [noteType="ScriptNotes"] 
      */
     show(attachToEl, notes, noteType = "ScriptNotes") {
-        if (!TypeFields[noteType]) {
+        if (!AddNotePopover.TypeFields[noteType]) {
             console.warn(`${noteType} is not a valid note type.`);
             return false;
         }
+        const NoteTypeSelect = this.shadowRoot.querySelector("#note-type-select");
         let thisPage = attachToEl;
         while (!thisPage.classList.contains("page")) thisPage = thisPage.parentElement
-        this.querySelector("#note-type-select").value = noteType
-        this.changeNoteType(getChildElementIndex(thisPage, thisPage.parentElement), noteType)
-        this.shadowRoot.querySelector("#add-note-popover").showPopover() // lol color picker you crazy
+        const pageNum = getChildElementIndex(thisPage) + 1;
+        this.shadowRoot.querySelector("#note-type-select").value = noteType
+        this.changeNoteType(pageNum, noteType)
+        NoteTypeSelect.addEventListener("change", (e) => this.changeNoteType(pageNum, NoteTypeSelect.value))
+        this.shadowRoot.querySelector("#confirm-add-note").addEventListener("click", (e) => this.submit(attachToEl, notes, NoteTypeSelect.value))
+        this.shadowRoot.querySelector("#add-note-popover").showPopover()
     }
     hide() {
         this.shadowRoot.querySelector("table").innerHTML = "";
@@ -132,16 +141,20 @@ export class AddNotePopover extends HTMLElement {
     /**
      * @param {HTMLElement} attachToEl 
      * @param {Notes} notes 
-     * @param {NotesTable} notesTable 
      */
-    submit(attachToEl, notes, notesTable) {
+    submit(attachToEl, notes, noteType) {
         const data = {};
         for (const dataRow of this.shadowRoot.querySelector("table").children) {
             const td = dataRow.querySelector("td")
             data[td.dataset.bind] = td.textContent
         }
         data["Content"] = this.shadowRoot.querySelector("#add-body").value
-
+        const newUUID = notes.addNote(attachToEl, data, this.shadowRoot.querySelector("#note-type-select").value)
+        /** @type {NotesTable} */
+        const notesTable = document.querySelector("notes-table")
+        notesTable.addNoteRow(newUUID, data, noteType, notes)
+        this.hide()
+        
     }
     cancel() {
         this.hide();

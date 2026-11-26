@@ -39,7 +39,7 @@ export function handleToggleNote(e, notes) {
 /**
  * For some reason, FDX uses ISO 8601 dates but without any punctuation or the last character "Z"
  * @param {string} str 
- * @returns {string}
+ * @returns {`${string}-${string}-${string}:${string}:${string}Z`}
  */
 function FDXDateToJSDate(str) {
     return `${str.substring(0, 4)}-${str.substring(4, 6)}-${str.substring(6, 11)}:${str.substring(11, 13)}:${str.substring(13)}Z`
@@ -63,20 +63,21 @@ function JSDateToFDXDate(str) {
  * @param {Element} noteEl 
  * @param {Notes} notesObj
  * @returns {UUIDString}
+ * TODO: Somehow get page number because every LibreDraft note should have an associated page.
 */
-function scriptNoteToHTML(noteEl, notesObj) {
+function scriptNoteToNoteObj(noteEl, notesObj) {
 
     /**@type {HTMLElement} */
     const NewScriptNote = document.importNode(ScriptNoteTemplate, true)
     const NewNote = {};
-    for (const Attribute of ["Author", "Color", "DateModified", "DateTime", "Name", "Type"]) {
-        let thisAttribute = noteEl.getAttribute(Attribute);
-        if (Attribute === "DateModified" || Attribute === "DateTime") {
+    for (const Attribute of noteEl.attributes) {
+        let thisAttribute = Attribute.value;
+        if (Attribute.name === "DateModified" || Attribute.name === "DateTime") {
             const NewDate = new Date(FDXDateToJSDate(thisAttribute)).toISOString();
             thisAttribute = NewDate
-            NewNote[Attribute] = thisAttribute;
+            NewNote[Attribute.name] = thisAttribute;
         } else if (thisAttribute) {
-            NewNote[Attribute] = thisAttribute
+            NewNote[Attribute.name] = thisAttribute
         }
     }
     const NewUUID = window.crypto.randomUUID()
@@ -96,17 +97,16 @@ function scriptNoteToHTML(noteEl, notesObj) {
  * @param {Document} doc
  * @returns {Element}
  */
-export function htmlToScriptNote(noteData, doc) {
+export function NoteObjToScriptNote(noteData, doc) {
     const NewScriptNote = doc.createElement("ScriptNote");
     const NewParagraph = doc.createElement("Paragraph");
     const NewText = doc.createElement("Text")
-    for (const Attribute of ["Author", "Color", "Name", "Type"]) {
-        if (noteData[Attribute]) {
+    for (const Attribute of Object.keys(noteData)) {
+        if (["DateModified", "DateTime"].includes(Attribute)) {
+            NewScriptNote.setAttribute(Attribute, JSDateToFDXDate(new Date(noteData[Attribute]).toISOString()))
+        } else {
             NewScriptNote.setAttribute(Attribute, noteData[Attribute])
         }
-    }
-    for (const Attribute of ["DateModified", "DateTime"]) {
-        NewScriptNote.setAttribute(Attribute, JSDateToFDXDate(new Date(noteData[Attribute]).toISOString()))
     }
     NewText.textContent = noteData["Content"];
     NewParagraph.appendChild(NewText)
@@ -120,13 +120,13 @@ export function htmlToScriptNote(noteData, doc) {
  * @param {Notes} notesObj
  * @returns {UUIDString}
  */
-function scenePropertiesToHTML(noteEl, notesObj) {
+function scenePropertiesToNoteObj(noteEl, notesObj) {
     const NewSceneProperties = document.importNode(ScenePropertyTemplate, true)
     const NewNote = {};
     // length and page number have to updated programatically
-    for (const Attribute of ["Length", "Page", "Title"]) {
-        const ThisAttribute = noteEl.getAttribute(Attribute);
-        NewNote[Attribute] = ThisAttribute;
+    for (const Attribute of noteEl.attributes) {
+        NewNote[Attribute.name] = Attribute.value;
+
     }
     const CharacterArcBeats = noteEl.getElementsByTagName("CharacterArcBeat")
     let characters = [];
@@ -155,7 +155,7 @@ function scenePropertiesToHTML(noteEl, notesObj) {
  * @param {Document} doc
  * @returns {Element}
  */
-export function htmlToSceneProperties(noteData, doc) {
+export function noteObjToSceneProperties(noteData, doc) {
     const NewSceneProperties = doc.createElement("SceneProperties");
     NewSceneProperties.setAttribute("Length", noteData["Length"]);
     NewSceneProperties.setAttribute("Page", noteData["Page"]);
@@ -189,11 +189,11 @@ function EltoHTML(el, notes) {
     let newEl = document.createElement(elType)
     for (let tag of el.children) {
         if (tag.tagName === "ScriptNote") {
-            const NewUUID = scriptNoteToHTML(tag, notes);
+            const NewUUID = scriptNoteToNoteObj(tag, notes);
             newEl.dataset.noteID = NewUUID;
             newEl.style.anchorName = "--" + NewUUID
         } else if (tag.tagName === "SceneProperties") {
-            const NewUUID = scenePropertiesToHTML(tag, notes);
+            const NewUUID = scenePropertiesToNoteObj(tag, notes);
             newEl.dataset.noteID = NewUUID
             newEl.style.anchorName = "--" + NewUUID
         } else if (tag.tagName === "Text") {
@@ -794,9 +794,9 @@ function HTMLtoFDX(doc, el, settings, scriptNote = null) { // globals
     if (scriptNote) {
         const [noteType, noteData, noteMenu] = scriptNote;
         if (noteType === "Scene Property" || noteType === "Scene Properties") {
-            maybeScriptNote = htmlToSceneProperties(noteData, doc)
+            maybeScriptNote = noteObjToSceneProperties(noteData, doc)
         } else if (noteType === "Script Note") {
-            maybeScriptNote = htmlToScriptNote(noteData, doc)
+            maybeScriptNote = NoteObjToScriptNote(noteData, doc)
         }
     }
     let paraEl = doc.createElement("Paragraph")

@@ -1,6 +1,6 @@
 6/22/26
 DONE: add newlines to compiled FDX because the whole <Content> section is inline
-TODO: keep script notes
+DONE: keep script notes
 ABANDONED: pick a pdf package because it seems like making one myself would be a nightmare
     https://www.npmjs.com/package/jspdf
     https://www.npmjs.com/package/pdfmake
@@ -53,11 +53,11 @@ DONE-ISH: move all options to a sticky sidebar on either side
 TODO: make autocompletes consistent casing
 
 7/18/26
-TODO: add strikethrough, all-caps, highlight, and font color options
+DONE-ISH: add strikethrough, all-caps, highlight, and font color options
 TODO: replace character functionality (change name from one to other)
 TODO: add highlight character functionality (for dumb dumb actors who can't read so good)
 TODO: add watermark
-TODO: add target script length bar
+DONE: add target script length bar
 TODO: add revision functionality
 TODO: page locking
 ABANDONED-ISH: add navigator (gotta figure out a different solution for this)
@@ -97,9 +97,21 @@ DONE: keep script notes
     <ScriptNote> > <Paragraph> > <Text>
 
 8/22/26
-TODO: Add notes window
+DONE: Add notes window
 TODO: Add settings window
 TODO: Add budgeting window
 
 8/23/26
 TODO: Make all these typedefs into classes to make things simpler (ironically)
+
+11/26/26
+TODO: production notes
+    basically the same as script notes, but able to do a little math as well
+TODO: Clean up text styling logic
+TODO: Add formatting window for psychos who want to mess with screenplay formatting
+TODO: Add find and go to functionality
+TODO: Add automatically generated scene properties that update for current scene on script reformat
+TODO: make pagination lazy by only re-formatting only page caret is on and after.
+    In theory, pages above the editing point won't be affected by a reformat
+    should make the whole process a lot quicker, especially for late pages on longer scripts
+TODO: Add watermark to PDF and FDX
