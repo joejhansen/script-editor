@@ -1,15 +1,17 @@
 import { NoteMenu, Notes } from "./Notes.js";
-import styles from "./windows/notes/notes-table.css" with {type: "css" };
+// import styles from "./windows/notes/notes-table.css" with {type: "css" };
 
 export class NotesTable extends HTMLElement {
     static templateId = "template-notes-table"; // subclass sets this, or override templateId
     static ArrowDown = "./img/material-icons/arrow_downward_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg"
     static ArrowUp = "./img/material-icons/arrow_upward_24dp_E3E3E3_FILL0_wght100_GRAD0_opsz24.svg"
-    static styles = styles;
+    // static styles = styles;
+    /** @type {HTMLElement | null} */
+    lastNoteOpened = null;
     connectedCallback() {
         if (this.shadowRoot) return;
         const root = this.attachShadow({ mode: 'open' });
-        root.adoptedStyleSheets = [this.constructor.styles].filter(Boolean);
+        // root.adoptedStyleSheets = [this.constructor.styles].filter(Boolean);
         const tpl = this.constructor.template
             ?? document.getElementById(this.constructor.templateId);
         if (!tpl) throw new Error(`No template for <${this.localName}>`);
@@ -25,9 +27,12 @@ export class NotesTable extends HTMLElement {
         const SortSelect = root.querySelector("#sort-filter")
         const FilterSelect = root.querySelector("#type-filter")
         SortOrder.addEventListener("click", (e) => this.handleToggleSortOrder(e, SortSelect))
-        FilterSelect.addEventListener("change", (e) => this.handleFilterNotes(root, FilterSelect.value))
+        FilterSelect.addEventListener("change", (e) => this.handleFilterNotes(FilterSelect.value))
         SortSelect.addEventListener("change", (e) => this.sortNotesBy(SortSelect.value, SortOrder.value))
         root.querySelector("#close-note-table-button").addEventListener("click", (e) => this.handleCloseButton(e, root))
+    }
+    refreshNoteCount() {
+        this.shadowRoot.querySelector("#table-note-count").textContent = this.shadowRoot.querySelector("tbody").childElementCount
     }
     /**
      * @param {Event} e 
@@ -56,12 +61,6 @@ export class NotesTable extends HTMLElement {
      * @param {"ascending" | "descending"} order 
      */
     sortNotesBy(by, order) {
-        // Page
-        // Author
-        // Date Created
-        // Date Modified
-        // Page Number
-        // Note Type
         const TBody = this.shadowRoot.querySelector("tbody")
         const RowClones = [...TBody.children]
         if (by === "note-type") {
@@ -82,13 +81,7 @@ export class NotesTable extends HTMLElement {
             })
         }
         TBody.replaceChildren(...RowClones)
-        // const RowClones = [...TBody.children].sort((a, b) => {
-        //     if (order === "ascending") {
-        //         return b - a
-        //     } else {
-        //         return a - b
-        //     }
-        // })
+
     }
     static noteOnClick(e) {
 
@@ -106,6 +99,7 @@ export class NotesTable extends HTMLElement {
             }
             return
         }
+        console.log(by)
         const DataTypeString = Notes.KeysToStrings[by].toLowerCase().split(" ").join("-")
         for (const row of TBody.children) {
             if (row.dataset.type === DataTypeString) row.classList.remove("hidden")
@@ -170,11 +164,11 @@ export class NotesTable extends HTMLElement {
             DateCol.dataset.value = newDate.getMilliseconds();
         }
 
-        const close = (someEl) => { lastNoteOpened = null; someEl.remove(); }
+        const close = (someEl) => { this.lastNoteOpened = null; someEl.remove(); }
         NewRow.addEventListener("click", (e) => {
-            // if (lastNoteOpened && tbody.contains(lastNoteOpened)) lastNoteOpened.parentElement.removeChild(lastNoteOpened)
-            lastNoteOpened?.remove();
-            lastNoteOpened = null;
+            // if (this.lastNoteOpened && tbody.contains(this.lastNoteOpened)) this.lastNoteOpened.parentElement.removeChild(this.lastNoteOpened)
+            this.lastNoteOpened?.remove();
+            this.lastNoteOpened = null;
             const newTooltip = NoteMenu.makeNoteTooltipStatic(NewRow.dataset.noteID, noteType, note, noteMenu, close)
             /** @type {HTMLElement} */
             newTooltip.style.position = "absolute"
@@ -182,7 +176,7 @@ export class NotesTable extends HTMLElement {
             newTooltip.style.left = `anchor(--note-table-${noteID} center)`
             newTooltip.style.top = `anchor(--note-table-${noteID} bottom)`
             tbody.appendChild(newTooltip)
-            lastNoteOpened = newTooltip
+            this.lastNoteOpened = newTooltip
         })
 
         NewRow.appendChild(DateCol)
@@ -197,10 +191,12 @@ export class NotesTable extends HTMLElement {
         const TBody = this.shadowRoot.querySelector("tbody")
         // TBody.innerHTML = ""
         for (const NoteType in notes) {
+            if (NoteType === "this.LastNoteOpened") continue;
             for (const NoteID in notes[NoteType].Data) {
                 TBody.appendChild(this.makeTableRow(notes[NoteType].Data[NoteID], NoteID, NoteType, notes[NoteType]))
             }
         }
+        this.refreshNoteCount()
     }
     open(e, noteType = "all") {
         /** @type {HTMLElement} */
@@ -211,6 +207,7 @@ export class NotesTable extends HTMLElement {
             table.showPopover();
             this.handleFilterNotes(noteType)
         }
+        this.refreshNoteCount()
 
     }
     /**
@@ -223,7 +220,7 @@ export class NotesTable extends HTMLElement {
      * @param {string | null} field 
      * @returns {boolean}
      */
-    updateNoteRow(id, data, noteType, noteMenu, field = null) {
+    updateNoteRow(id, data, noteType, noteMenu,) {
         const TBody = this.shadowRoot.querySelector("tbody")
         for (const row of TBody.children) {
             if (row.dataset.noteID === id) {
@@ -246,12 +243,8 @@ export class NotesTable extends HTMLElement {
         return false;
     }
     addNoteRow(id, data, noteType, notes) {
-        this.shadowRoot.querySelector("table").appendChild(this.makeTableRow(data, id, noteType, notes))
-    }
-    something() {
-        console.log("here")
+        this.shadowRoot.querySelector("tbody").appendChild(this.makeTableRow(data, id, noteType, notes))
     }
 }
-/** @type {HTMLElement | null} */
-let lastNoteOpened = null;
+
 customElements.define('notes-table', NotesTable);

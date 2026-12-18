@@ -1,7 +1,7 @@
 import { LAST_PAGE_SETTINGS_KEY, LAST_SCRIPT_SETTINGS_KEY } from "./LocalStorage.js";
 import { PopoverPanel } from "./PopoverPanel.js";
 import { PIXELS_PER_INCH, POINTS_PER_INCH } from "./ScriptSettings.js";
-import styles from "./windows/settings/settings.css" with {type: "css" };
+// import styles from "./windows/settings/settings.css" with {type: "css" };
 
 /**
  * @typedef {{type: "page", data: Margins} | 
@@ -191,7 +191,7 @@ export function PageSettingsToMenuSettings(pageSettings = null) {
 
 
 export class SettingsPanel extends PopoverPanel {
-    static styles = styles;
+    // static styles = styles;
     static templateId = 'template-settings';
     /** @type {MenuSettings | null} */
     Settings = null;

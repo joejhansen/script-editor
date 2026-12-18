@@ -100,6 +100,7 @@ main {
 
 
 .page:not(:first-child)::before {
+    
     content: counter(page) ".";
     position: absolute;
     top: calc(.5in*var(--page-scale));
@@ -134,7 +135,7 @@ main {
     position: absolute;
     margin: 0;
     padding: 0;
-    inset: auto;
+    /* inset: auto; */
     border: 0;
     background-color: inherit;
 }

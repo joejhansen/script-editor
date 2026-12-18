@@ -1,13 +1,13 @@
-import styles from "./windows/header-menu/header-menu.css" with {type: "css" };
+// import styles from "./windows/header-menu/header-menu.css" with {type: "css" };
 
 export class HeaderMenu extends HTMLElement {
-    static styles = styles;
+    // static styles = styles;
     static templateId = "template-header"; // subclass sets this, or override templateId
     connectedCallback() {
         if (this.shadowRoot) return;
 
         const root = this.attachShadow({ mode: 'open' });
-        root.adoptedStyleSheets = [this.constructor.styles].filter(Boolean);
+        // root.adoptedStyleSheets = [this.constructor.styles].filter(Boolean);
 
         const tpl = this.constructor.template
             ?? document.getElementById(this.constructor.templateId);

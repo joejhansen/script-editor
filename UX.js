@@ -1,8 +1,8 @@
 import { stripCharacterExtenstion } from "./EventHandlers.js";
-import { Notes } from "./Notes.js";
+import { NoteMenu, Notes } from "./Notes.js";
 import { NotesTable } from "./NotesTable.js";
-import { getLastSceneHeadingSlug, getSceneLength, numAsClosestFraction, paginateScreenplay } from "./Pagination.js";
-import { handleToggleNote, loadBlankXMLDoc, loadDefaultSettings, ScenePropertiesEl, ScenePropertyTemplate } from "./ScriptConversion.js";
+import { getLastSceneHeading, getSceneLength, numAsClosestFraction, paginateScreenplay } from "./Pagination.js";
+import { loadBlankXMLDoc, loadDefaultSettings, ScenePropertiesEl, ScenePropertyTemplate } from "./ScriptConversion.js";
 import { AUTOCOMPLETE_TAGS, DEFAULT_EXTENSIONS, DEFAULT_LEFT_MARGIN_INCHES, DEFAULT_PAGE_WIDTH_INCHES, DEFAULT_RIGHT_MARGIN_INCHES, DEFAULT_SCENE_INTROS, DEFAULT_TIMES_OF_DAY, DEFAULT_TRANSITIONS, EXTENSION_REGEX, getChildElementIndex, HTML_TAG_NAMES, PIXELS_PER_INCH, SCENE_INTRO_REGEX, tagToFDXType, TIME_OF_DAY_REGEX, VALID_FDX_TYPES } from "./ScriptSettings.js";
 import { State } from "./State.js";
 import { UndoStack } from "./UndoStack.js";
@@ -234,9 +234,6 @@ export function pruneEmptyInlineNodes(root) {
 export function reformatScreenplay(currentElement, currentPage, scriptWrapper, state, fileNameInput) {
     const lastScrollPosition = saveScrollPosition(scriptWrapper);
     let lastCursorPosition = getCursorPosition(currentElement)
-    // Fixing edge case of when currentElement doesn't exist after reformat, for split dialogue
-    // const currentPageI = getChildElementIndex(currentPage, scriptWrapper)
-    // const currentElementI = getChildElementIndex(currentElement, currentPage)
     const [allElements, combinedCurrentElement, combinedLastCursorPosition] = getAllScreenplayElements(currentElement, lastCursorPosition);
     currentElement = combinedCurrentElement
     lastCursorPosition = combinedLastCursorPosition
@@ -247,11 +244,6 @@ export function reformatScreenplay(currentElement, currentPage, scriptWrapper, s
     for (const newPage of newPages) {
         scriptWrapper.appendChild(newPage)
     }
-    // const lastSceneHeading = getLastSceneHeadingSlug(currentElement)
-    // if (lastSceneHeading) {
-    //     if (!lastSceneHeading.dataset.noteID) attachSceneProperty(lastSceneHeading, generateSceneProperty(lastSceneHeading, state, scriptWrapper, fileNameInput), state.Notes)
-    //     else (updateSceneProperty(lastSceneHeading))
-    // }
     setCursorPosition(currentElement, lastCursorPosition, state.Navigation)
     restoreScrollPosition(lastScrollPosition, scriptWrapper)
 }
@@ -260,11 +252,11 @@ export function reformatScreenplay(currentElement, currentPage, scriptWrapper, s
  * @param {HTMLElement} currentElement 
  * @returns {[HTMLElement[], HTMLElementEventMap, number]}
  */
-export function getAllScreenplayElements(currentElement = null, lastCursorPosition = -1) {
+export function getAllScreenplayElements(currentElement = null, lastCursorPosition = -1, startFromPageIndex = 0) {
     let allElements = [];
     const pages = document.getElementsByClassName("page")
     let dialogueContinued = false;
-    for (let i = 0; i < pages.length; i++) {
+    for (let i = startFromPageIndex; i < pages.length; i++) {
         for (let j = 0; j < pages[i].childElementCount; j++) {
             if (dialogueContinued) { dialogueContinued = false; continue; }
             else if (pages[i].children[j].dataset.more && pages[i + 1].children[0].tagName === "DIALOGUE") { // TODO: fix this erasing second element's id for undo/redo purposes
@@ -300,6 +292,7 @@ export function newBlankScript(state, scriptWrapper, fileNameInput, notesTableEl
         state.UndoStack = new UndoStack();
         fileNameInput.value = "New Script";
         state.Notes = new Notes()
+
     }
     emptyElement(scriptWrapper)
     emptyElement(document.querySelector("scriptnotes"))
@@ -403,33 +396,26 @@ export function changeElementTo(el, newType, currentPage, navigation) {
     return newElement
 }
 
-export function generateSceneProperty(el, state, scriptWrapper, fileNameInput) {
-    const length = numAsClosestFraction(getSceneLength(el), 8)
-    const lengthStr = length.whole + (length.numerator ? " " + length.numerator + "/" + length.denominator : "")
-    const pageNum = 1 + getChildElementIndex(getScriptElementAndCurrentPage(el, state, scriptWrapper, fileNameInput)[1])
-    const NewSceneProperties = document.importNode(ScenePropertyTemplate, true)
-    NewSceneProperties.getElementsByClassName("scene-prop-length")[0].textContent = `Length: ${lengthStr}`
-    NewSceneProperties.dataset['Length'] = lengthStr
 
-    NewSceneProperties.getElementsByClassName("scene-prop-page")[0].textContent = `Page: ${pageNum}`
-    NewSceneProperties.dataset['Page'] = pageNum
-    NewSceneProperties.getElementsByClassName("scene-prop-title")[0].textContent = "Title: "
-    NewSceneProperties.dataset['Title'] = ""
-    return NewSceneProperties
-}
 
-export function attachSceneProperty(el, sceneProp, notes) {
-    const NewUUID = window.crypto.randomUUID()
-    sceneProp.style.positionAnchor = "--" + NewUUID
-    sceneProp.style.top = `anchor(--${NewUUID} top)`
-    sceneProp.style.right = `anchor(--${NewUUID} right)`
-    sceneProp.querySelector("img").addEventListener("click", (e) => handleToggleNote(e, notes))
-    sceneProp.dataset.noteID = NewUUID
-    sceneProp.id = NewUUID
-    ScenePropertiesEl.appendChild(sceneProp)
-    el.dataset.noteID = NewUUID
-    el.style.anchorName = "--" + NewUUID
-}
+// /**
+//  * 
+//  * @param {HTMLElement} scriptEl 
+//  * @param {HTMLElement} noteEl 
+//  * @param {NoteMenu} noteMenu 
+//  */
+// export function attachNoteToElement(scriptEl, noteEl, noteMenu, data = {}, id = "") {
+//     const NewUUID = noteMenu.newNote(data, id.length ? id : undefined)
+//     noteEl.style.positionAnchor = "--" + NewUUID
+//     noteEl.style.top = `anchor(--${NewUUID} top)`
+//     noteEl.style.right = `anchor(--${NewUUID} right)`
+//     noteEl.querySelector("img").addEventListener("click", (e) => handleToggleNote(e, noteMenu))
+//     noteEl.dataset.noteID = NewUUID
+//     noteEl.id = NewUUID
+//     ScenePropertiesEl.appendChild(noteEl)
+//     scriptEl.dataset.noteID = NewUUID
+//     scriptEl.style.anchorName = "--" + NewUUID
+// }
 
 export function updateSceneProperty(el, sceneProp) {
     const thisSceneProp = document.getElementById(el.dataset.noteID)
@@ -458,17 +444,15 @@ function grabSceneInfo(str) {
  * @param {HTMLElement} el
  * @returns {Set<string>} 
  */
-function getCharactersInScene(el) {
+export function getCharactersInScene(el) {
     let res = new Set();
     let currentEl = el.nextSibling
     let currentPage = el.parentElement
     while (currentPage !== null) {
         while (currentEl !== null) {
             if (currentEl.tagName === "SCENEHEADING") break;
-            else if (currentEl.tagName === "CHARACTER") {
-                let thisChar = stripCharacterExtenstion(currentEl.textContent);
-                thisChar = thisChar.charAt(0).toUpperCase() + thisChar.substring(1)
-                res.add(thisChar)
+            else if (currentEl.tagName === "CHARACTER" && currentEl.textContent) {
+                res.add(stripCharacterExtenstion(currentEl.textContent).toUpperCase())
             }
             currentEl = currentEl.nextSibling
         }

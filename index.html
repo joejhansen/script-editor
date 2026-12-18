@@ -31,6 +31,7 @@
                 <li>Scene count doesn't appear on right side of scene headings</li>
             </ul>
         </div>
+        <!-- <header>what the hell</header> -->
         <header-menu></header-menu>
         <add-note-popover></add-note-popover>
         <input type="file" id="script-upload" accept=".fdx" />
@@ -75,6 +76,7 @@
         </div>
         <notes-table></notes-table>
         <template id="template-settings">
+            <link rel="stylesheet" href="windows/settings/settings.css">
             <div id="settings-content">
                 <section id="page-settings">
                     <h2>Page</h2>
@@ -182,6 +184,7 @@
             </aside>
         </template>
         <template id="template-header">
+            <link rel="stylesheet" href="windows/header-menu/header-menu.css">
             <div class="titlebar"><input type="text" id="file-name"></input></div>
             <div class="tabs" role="tablist" aria-label="Ribbon tabs" id="tabs"></div>
             <div class="ribbon" id="ribbon"></div>
@@ -191,6 +194,7 @@
         </template>
         <template id="template-note-popover">
             <div class="note-popover" role="dialog" aria-labelledby="note-popover-title">
+                <link rel="stylesheet" href="index.css">
                 <span class="note-popover__caret" aria-hidden="true"></span>
 
                 <header class="note-popover__header">
@@ -226,6 +230,7 @@
             </div>
         </template>
         <template id="template-notes-table">
+            <link rel="stylesheet" href="windows/notes/notes-table.css">
             <div class="notes-ui" style="position: relative;" popover="manual">
                 <header>
                     <button class="note-icon-btn" aria-label="Close" data-action="close" id="close-note-table-button">
@@ -238,7 +243,7 @@
                 <div class="notes-toolbar">
                     <div>
                         <h1 class="notes-toolbar__title">Notes</h1>
-                        <div class="notes-toolbar__count" data-bind="count">9 notes in this script</div>
+                        <div class="notes-toolbar__count" data-bind="count"><spand id="table-note-count">9</spand> notes in this script</div>
                     </div>
                     <div class="notes-toolbar__controls">
                         <label for="notes-q" style="position:absolute;left:-9999px">Search notes</label>
@@ -273,11 +278,11 @@
                 <div class="notes-table-wrap">
                     <table class="notes-table">
                         <colgroup>
-                            <col style="width:120px">
-                            <col style="width:320px">
-                            <col style="width:70px">
-                            <col style="width:150px">
-                            <col style="width:110px">
+                            <col for="Type" style="">
+                            <col for="Note" style="">
+                            <col for="Page" style="">
+                            <col for="Author" style="">
+                            <col for="Created" style="">
                         </colgroup>
                         <thead>
                             <tr>
@@ -302,13 +307,15 @@
             </div>
         </template>
         <template id="template-add-note">
+            <link rel="stylesheet" href="index.css">
+
             <div class="note-popover" role="dialog" aria-labelledby="note-add-title" data-mode="create"
                 id="add-note-popover" popover="manual">
                 <span class="note-popover__caret" aria-hidden="true"></span>
 
                 <header class="note-popover__header">
                     <span class="note-popover__title" id="note-add-title">New note</span>
-                    <button class="note-icon-btn" aria-label="Close" data-action="close">
+                    <button class="note-icon-btn" aria-label="Close" data-action="close" id="close-add-note">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
                             stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
                             <path d="M4 4l8 8M12 4l-8 8" />

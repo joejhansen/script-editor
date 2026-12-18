@@ -1,7 +1,8 @@
 import { Notes } from "./Notes.js";
 import { NotesTable } from "./NotesTable.js";
+import { newNoteImageEl, ScenePropertiesEl, ScriptNoteTemplate } from "./ScriptConversion.js";
 import { getChildElementIndex } from "./ScriptSettings.js";
-import styles from "./index.css" with {type: "css" };
+// import styles from "./index.css" with {type: "css" };
 
 /** @typedef {{Page:string; Scene:string; Color: string; Content: string; DateModified: string; DateTime: string; Type: string; [key:string]:string}} ScriptNote */
 /** @typedef {{Page:string; Scene:string; Content: string; DateModified:string; DateTime:string; [key:string]:string}} Comment*/
@@ -13,52 +14,44 @@ import styles from "./index.css" with {type: "css" };
 /** @typedef {{Scenes: string; Content: string; DateModified:string; DateTime:string; Owner:string, Insurance: string, [key:string]:string}} Prop */
 
 export class AddNotePopover extends HTMLElement {
-    static styles = styles;
+    // static styles = styles;
     static templateId = "template-add-note"; // subclass sets this, or override templateId
     /**@type {Object.<string,Object.<string, boolean>} */
     static TypeFields = {
         ScriptNotes: {
             Page: false,
             Color: false,
-            DateModified: false,
             DateTime: false,
             Type: true,
         },
         Comments: {
             Page: false,
-            DateModified: false,
             DateTime: false,
         },
         Bookmarks: {
             Page: false,
-            DateModified: false,
             DateTime: false,
         },
         Beats: {
             Page: false,
-            DateModified: false,
             DateTime: false,
         },
         StructurePoints: {
             Page: false,
-            DateModified: false,
             DateTime: false,
         },
         Sfx: {
             Page: false,
             Effect: true,
-            DateModified: false,
             DateTime: false,
         },
         Vfx: {
             Page: false,
             Effect: true,
-            DateModified: false,
             DateTime: false,
         },
         Props: {
             Scenes: false,
-            DateModified: false,
             DateTime: false,
             Owner: true,
             Insurance: true,
@@ -69,7 +62,7 @@ export class AddNotePopover extends HTMLElement {
         if (this.shadowRoot) return;
 
         const root = this.attachShadow({ mode: 'open' });
-        root.adoptedStyleSheets = [this.constructor.styles].filter(Boolean);
+        // root.adoptedStyleSheets = [this.constructor.styles].filter(Boolean);
 
         const tpl = this.constructor.template
             ?? document.getElementById(this.constructor.templateId);
@@ -83,6 +76,7 @@ export class AddNotePopover extends HTMLElement {
      */
     init(root) {
         root.querySelector("#cancel-add-note").addEventListener("click", (e) => this.hide())
+        root.querySelector("#close-add-note").addEventListener("click", (e) => this.hide())
     }
     /**
      * @param {number} pageNum 
@@ -103,7 +97,14 @@ export class AddNotePopover extends HTMLElement {
             th.textContent = field;
             const td = document.createElement("td")
             td.dataset.bind = field
-            td.textContent = field === "Page" ? pageNum : "";
+            if (field === "DateTime") {
+                const newDate = Date.now()
+                td.dataset.dateTime = newDate;
+                td.textContent = new Date(newDate).toLocaleString();
+            } else if (field === "Page") {
+                td.textContent = pageNum;
+            } else {
+            }
             if (AddNotePopover.TypeFields[noteType][field]) {
                 td.contentEditable = true;
             }
@@ -141,11 +142,13 @@ export class AddNotePopover extends HTMLElement {
     /**
      * @param {HTMLElement} attachToEl 
      * @param {Notes} notes 
+     * @param {string}
      */
     submit(attachToEl, notes, noteType) {
         const data = {};
         for (const dataRow of this.shadowRoot.querySelector("table").children) {
             const td = dataRow.querySelector("td")
+
             data[td.dataset.bind] = td.textContent
         }
         data["Content"] = this.shadowRoot.querySelector("#add-body").value
@@ -153,8 +156,12 @@ export class AddNotePopover extends HTMLElement {
         /** @type {NotesTable} */
         const notesTable = document.querySelector("notes-table")
         notesTable.addNoteRow(newUUID, data, noteType, notes)
+        attachToEl.dataset.noteID = newUUID
+        attachToEl.style.anchorName = "--" + newUUID
+        ScenePropertiesEl.appendChild(newNoteImageEl(notes, newUUID, ScriptNoteTemplate))
+
         this.hide()
-        
+
     }
     cancel() {
         this.hide();

@@ -103,7 +103,8 @@ tr.hidden {
     padding-top: 16px;
     background: var(--ribbon);
     height: min-content;
-    width: min-content;
+    width: min(min-content, 90svw);
+    /* width: min(min-content, 85svw); */
     border: 1px solid var(--line);
     border-radius: var(--note-radius-lg);
     box-shadow: var(--note-shadow);
@@ -133,9 +134,12 @@ header {
 }
 
 .notes-toolbar__controls {
+    padding-left: 1rem;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .notes-search,
@@ -177,6 +181,8 @@ header {
 }
 
 .notes-table-wrap {
+    container-type: inline-size;
+    container-name: notes-table;
     border: 1px solid var(--line);
     border-radius: var(--note-radius-lg);
     overflow: hidden;
@@ -345,20 +351,20 @@ header {
 
 /* Fixed (immutable) fields: shaded, plain text, no input chrome */
 .note-fields {
-    width: 100%;
+    /* width: 100%; */
     border-collapse: collapse;
 }
 
 .note-fields th {
-    width: 104px;
-    padding: 10px 0 10px 16px;
+    /* width: 104px; */
+    /* padding: 10px 0 10px 16px; */
     text-align: left;
     font-weight: 500;
     color: var(--ink);
 }
 
 .note-fields td {
-    padding: 10px 16px;
+    /* padding: 10px 16px; */
 }
 
 .note-fields--fixed {
@@ -486,6 +492,43 @@ header {
 .note-icon-btn:focus-visible {
     outline: 2px solid var(--note-accent);
     outline-offset: 2px;
+}
+
+colgroup {
+    col[for="Type"] {
+        width: 16ch;
+    }
+
+    col[for="Page"] {
+        width: 8ch;
+    }
+
+    col[for="Author"] {
+        width: 18ch;
+    }
+
+    col[for="Created"] {
+        width: 10ch;
+    }
+
+}
+
+@container notes-table (width < 500px) {
+
+    col:nth-child(5),
+    th:nth-child(5),
+    td:nth-child(5) {
+        display: none
+    }
+}
+
+@container notes-table (width < 400px) {
+
+    col:nth-child(4),
+    th:nth-child(4),
+    td:nth-child(4) {
+        display: none
+    }
 }
 
 @media(prefers-color-scheme:dark) {

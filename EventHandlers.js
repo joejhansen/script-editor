@@ -4,13 +4,13 @@ import { saveCurrentScreenplay, tryGetLastScreenplay } from "./LocalStorage.js"
 import { Notes } from "./Notes.js"
 import { NotesTable } from "./NotesTable.js"
 import { scalePage } from "./PageScaler.js"
-import { paginateScreenplay } from "./Pagination.js"
+import { getLastSceneHeading, paginateScreenplay } from "./Pagination.js"
 import { Script } from "./Script.js"
-import { getCharacterInfo, handleToggleNote, loadBlankXMLDoc, loadDefaultSettings, loadTitlePage, parseXMLFromFile, XMLtoHTML } from "./ScriptConversion.js"
+import { getCharacterInfo, loadBlankXMLDoc, loadDefaultSettings, loadTitlePage, parseXMLFromFile, XMLtoHTML } from "./ScriptConversion.js"
 import { DEFAULT_PAGE_HEIGHT_INCHES, EXTENSION_REGEX, getChildElementIndex, LoadElSettings, LoadPageSettings, PIXELS_PER_INCH } from "./ScriptSettings.js"
 import { State } from "./State.js"
 import { UndoStack } from "./UndoStack.js"
-import { ALIGNMENT_SHORTCUT_KEYS, ALIGNMENT_SHORTCUT_TO_RULE, ARROW_KEYS, attachSceneProperty, changeElementTo, DELETE_INPUT_TYPES, emptyElement, ensureLineHasContent, generateSceneProperty, getCursorPosition, getScriptElementAndCurrentPage, handleAutocomplete, newBlankScript, newScriptElement, pruneEmptyInlineNodes, reformatScreenplay, removeUndoIDs, restoreScrollPosition, setCursorPosition, switchLastFocusedElement } from "./UX.js"
+import { ALIGNMENT_SHORTCUT_KEYS, ALIGNMENT_SHORTCUT_TO_RULE, ARROW_KEYS, changeElementTo, DELETE_INPUT_TYPES, emptyElement, ensureLineHasContent, getCursorPosition, getScriptElementAndCurrentPage, handleAutocomplete, newBlankScript, newScriptElement, pruneEmptyInlineNodes, reformatScreenplay, removeUndoIDs, restoreScrollPosition, setCursorPosition, switchLastFocusedElement } from "./UX.js"
 
 /**
 * @param {Event} e 
@@ -23,11 +23,16 @@ import { ALIGNMENT_SHORTCUT_KEYS, ALIGNMENT_SHORTCUT_TO_RULE, ARROW_KEYS, attach
 */
 export function handleOnLoad(e, state, scriptWrapper, scenePropertiesEl, scriptNotesEl, fileNameInput, notesTableEl) { // globals
     scalePage()
-    // document.getElementsByClassName("option-menu")[0].showPopover()
 
-    let [ok, lastScript, lastSettings, lastXMLDoc, lastFileName, lastCharacterSet, lastScrollPosition, lastCursorPosition, lastTitlePage,
-        // lastScriptNotes,
-        //  lastSceneProperties, 
+    let [ok,
+        lastScript,
+        lastSettings,
+        lastXMLDoc,
+        lastFileName,
+        lastCharacterSet,
+        lastScrollPosition,
+        lastCursorPosition,
+        lastTitlePage,
         lastPageSettings,
         lastNotes] = tryGetLastScreenplay()
     if (ok) {
@@ -78,8 +83,9 @@ export function handleOnLoad(e, state, scriptWrapper, scenePropertiesEl, scriptN
         newBlankScript(state, scriptWrapper, fileNameInput, notesTableEl);
     }
     state.Notes.loadNotes(scenePropertiesEl, scriptNotesEl)
+    state.Notes.LastNoteOpened = null;
     for (const Note of [...document.getElementsByTagName("scriptnote"), ...document.getElementsByTagName("sceneproperty")]) {
-        Note.querySelector("img").addEventListener("click", (e) => handleToggleNote(e, state.Notes))
+        Note.querySelector("img").addEventListener("click", (e) => state.Notes.toggleNotePopover(e))
         // Note.querySelector("content").classList.remove("active")
     }
     notesTableEl.makeNotesTable(state.Notes)
@@ -143,6 +149,7 @@ export function handleKeyDown(event, state, scriptWrapper, fileNameInput) {
  */
 export function handleKeyUp(event, state, scriptWrapper, CurrentPageTracker, fileNameInput) { // globals
     event.stopPropagation();
+    console.log(document.getSelection())
     const [child, currentPage] = getScriptElementAndCurrentPage(document.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
     CurrentPageTracker.value = getChildElementIndex(currentPage) + 1
     if (ARROW_KEYS.includes(event.key)) handleArrowKeysUp(event, child, currentPage, state)
@@ -237,6 +244,10 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
         if (el.textContent && el.tagName === "CHARACTER") handleUnfocusCharacter(el, state.Script)
         else if (el.textContent && ["SHOT", "TRANSITION", "SCENEHEADING"].includes(el.tagName)) el.innerHTML = el.innerHTML.toUpperCase();
         setCursorPosition(el, 0, state.Navigation)
+        let maybeLastSceneHeading = getLastSceneHeading(el);
+        if (maybeLastSceneHeading !== null) {
+            state.Notes.updateOrCreateSceneProperty(maybeLastSceneHeading);
+        }
         return;
 
     }
@@ -277,9 +288,10 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
     if (el.textContent && el.tagName === "CHARACTER") handleUnfocusCharacter(el, state.Script)
     else if (el.textContent && ["SHOT", "TRANSITION", "SCENEHEADING"].includes(el.tagName)) el.innerHTML = el.innerHTML.toUpperCase();
 
-    // if (el.tagName === "SCENEHEADING" && !el.dataset.noteID) {
-    //     attachSceneProperty(el, generateSceneProperty(el, state, scriptWrapper, fileNameInput), state.Notes)
-    // }
+    let maybeLastSceneHeading = getLastSceneHeading(el);
+    if (maybeLastSceneHeading !== null) {
+        state.Notes.updateOrCreateSceneProperty(maybeLastSceneHeading);
+    }
 }
 
 /**
@@ -330,6 +342,10 @@ function handleDeletion(event, el, currentPage, state, scriptWrapper, fileNameIn
         } else {
             newBlankScript(state, scriptWrapper, fileNameInput, notesTableEl, true);
         }
+    }
+    let maybeLastSceneHeading = getLastSceneHeading(el);
+    if (maybeLastSceneHeading !== null) {
+        state.Notes.updateOrCreateSceneProperty(maybeLastSceneHeading);
     }
 }
 
@@ -535,10 +551,10 @@ function handleTab(event, el, currentPage, state, scriptWrapper, fileNameInput) 
             }
         }
     }
-    // if (el.tagName === "SCENEHEADING" && !el.dataset.noteID && el.textContent) {
-    //     attachSceneProperty(el, generateSceneProperty(el, state, scriptWrapper, fileNameInput), state.Notes)
-    // }
-
+    let maybeLastSceneHeading = getLastSceneHeading(el);
+    if (maybeLastSceneHeading !== null) {
+        state.Notes.updateOrCreateSceneProperty(maybeLastSceneHeading);
+    }
 }
 
 /** 
@@ -653,6 +669,11 @@ function addToCharacterSet(str, script) { // globals
     script.CharacterSet.add(str)
 }
 
+/**
+ * 
+ * @param {string} str 
+ * @returns {string}
+ */
 export function stripCharacterExtenstion(str) {
     if (EXTENSION_REGEX.test(str)) return str.substring(0, str.lastIndexOf('(')).trim();
     else return str
@@ -666,7 +687,7 @@ export function stripCharacterExtenstion(str) {
  * @param {AddNotePopover} addNotePopoverEl  
  */
 export function handleShowAddNotePopover(e, state, scriptWrapper, fileNameInput, addNotePopoverEl) {
-    
+
     const [currentEl, _] = getScriptElementAndCurrentPage(window.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
     addNotePopoverEl.show(currentEl, state.Notes)
 }

@@ -351,11 +351,11 @@ function measureOne(el, scratch) {
 /**
  * 
  * @param {HTMLElement} el 
- * @returns {HTMLElement}
+ * @returns {HTMLElement | null}
  */
-export function getLastSceneHeadingSlug(el) {
+export function getLastSceneHeading(el) {
     let currentPage = el.parentElement
-    let currentEl = el.nextSibling
+    let currentEl = el
     while (currentPage !== null) {
         while (currentEl !== null) {
             if (currentEl.tagName === "SCENEHEADING") break;
@@ -369,7 +369,7 @@ export function getLastSceneHeadingSlug(el) {
 }
 
 /**
- * @param {HTMLElement} el
+ * @param {HTMLElement} el Assumed to be a scene heading element.
  * @param {HTMLElement} scriptWrapper
  * @param {number}
  */
@@ -396,9 +396,12 @@ export function getSceneLength(el) {
  * @returns {{"whole":number,"numerator":number,"denominator":number}} 
  */
 export function numAsClosestFraction(num, denominator) {
+    let wholeNum = Math.trunc(num);
+    let numer = Math.round((num - Math.trunc(num)) * denominator);
+    if (numer === denominator) { wholeNum++; numer = 0; };
     return {
-        whole: Math.trunc(num),
-        numerator: Math.round((num - Math.trunc(num)) * denominator),
+        whole: wholeNum,
+        numerator: numer,
         denominator: denominator
     }
 }

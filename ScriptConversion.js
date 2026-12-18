@@ -2,7 +2,7 @@ import { NoteMenu, Notes } from "./Notes.js";
 import { NotesTable } from "./NotesTable.js";
 import { forceScale, scalePage } from "./PageScaler.js";
 import { paginateScreenplay } from "./Pagination.js";
-import { ALL_CAPS_ELEMENTS, DEFAULT_FONT_SIZE_PIXELS, DEFAULT_FONT_SIZE_POINTS, DEFAULT_LEFT_MARGIN_INCHES, DEFAULT_PAGE_HEIGHT_INCHES, DEFAULT_PAGE_WIDTH_INCHES, NOTE_ELEMENTS, PIXELS_PER_INCH, POINTS_PER_INCH, tagToFDXType } from "./ScriptSettings.js";
+import { ALL_CAPS_ELEMENTS, DEFAULT_FONT_SIZE_PIXELS, DEFAULT_FONT_SIZE_POINTS, DEFAULT_LEFT_MARGIN_INCHES, DEFAULT_PAGE_HEIGHT_INCHES, DEFAULT_PAGE_WIDTH_INCHES, LoadElSettings, LoadPageSettings, NOTE_ELEMENTS, PIXELS_PER_INCH, POINTS_PER_INCH, tagToFDXType } from "./ScriptSettings.js";
 import { State } from "./State.js";
 import { getAllScreenplayElements, getElementMaxWidth } from "./UX.js";
 
@@ -17,25 +17,25 @@ export const ScenePropertyTemplate = ScenePropertiesEl.getElementsByTagName("tem
 const NotesEl = document.getElementsByTagName("notes")[0]
 /** @type {HTMLElement | null} */
 let lastNoteOpened = null;
-/**
- * @param {Event} e 
- * @param {Notes} notes
- */
-export function handleToggleNote(e, notes) {
-    e.preventDefault();
-    e.stopPropagation()
-    /** @type {HTMLElement} */
-    lastNoteOpened?.remove();
-    lastNoteOpened = null;
-    const someEl = e.target.parentElement
-    if (lastNoteOpened?.parentElement === someEl) return
-    // if (lastNoteOpened) lastNoteOpened.removeChild(lastNoteOpened.lastElementChild)
-    const close = (el) => { lastNoteOpened = null; el.remove() }
-    const [thisNoteType, thisNote, noteMenu] = notes.getNote(someEl.id)
-    const newNote = NoteMenu.makeNoteTooltipStatic(someEl.id, thisNoteType, thisNote, noteMenu, close)
-    lastNoteOpened = newNote;
-    someEl.appendChild(newNote)
-}
+// /**
+//  * @param {Event} e 
+//  * @param {Notes} notes
+//  */
+// export function handleToggleNote(e, notes) {
+//     e.preventDefault();
+//     e.stopPropagation()
+//     /** @type {HTMLElement} */
+//     lastNoteOpened?.remove();
+//     lastNoteOpened = null;
+//     const someEl = e.target.parentElement
+//     if (lastNoteOpened?.parentElement === someEl) return
+//     // if (lastNoteOpened) lastNoteOpened.removeChild(lastNoteOpened.lastElementChild)
+//     const close = (el) => { lastNoteOpened = null; el.remove() }
+//     const [thisNoteType, thisNote, noteMenu] = notes.getNote(someEl.dataset.noteID)
+//     const newNote = NoteMenu.makeNoteTooltipStatic(someEl.dataset.noteID, thisNoteType, thisNote, noteMenu, close)
+//     lastNoteOpened = newNote;
+//     someEl.appendChild(newNote)
+// }
 /**
  * For some reason, FDX uses ISO 8601 dates but without any punctuation or the last character "Z"
  * @param {string} str 
@@ -59,6 +59,25 @@ function JSDateToFDXDate(str) {
     }
     return res;
 }
+
+/**
+ * 
+ * @param {Notes} notesObj 
+ * @param {string} noteID 
+ * @param {Element} template 
+ * @returns 
+ */
+export function newNoteImageEl(notesObj, noteID, template) {
+    const newNoteImageEl = document.importNode(template, true)
+    newNoteImageEl.style.positionAnchor = "--" + noteID
+    newNoteImageEl.style.top = `anchor(--${noteID} top)`
+    newNoteImageEl.style.right = `anchor(--${noteID} right)`
+    newNoteImageEl.querySelector("img").addEventListener("click", (e) => notesObj.toggleNotePopover(e))
+    newNoteImageEl.dataset.noteID = noteID
+    newNoteImageEl.id = noteID
+    return newNoteImageEl
+}
+
 /**
  * @param {Element} noteEl 
  * @param {Notes} notesObj
@@ -68,7 +87,6 @@ function JSDateToFDXDate(str) {
 function scriptNoteToNoteObj(noteEl, notesObj) {
 
     /**@type {HTMLElement} */
-    const NewScriptNote = document.importNode(ScriptNoteTemplate, true)
     const NewNote = {};
     for (const Attribute of noteEl.attributes) {
         let thisAttribute = Attribute.value;
@@ -83,13 +101,7 @@ function scriptNoteToNoteObj(noteEl, notesObj) {
     const NewUUID = window.crypto.randomUUID()
     NewNote["Content"] = noteEl.textContent.trim()
     notesObj.ScriptNotes.newNote(NewNote, NewUUID)
-    NewScriptNote.style.positionAnchor = "--" + NewUUID
-    NewScriptNote.style.top = `anchor(--${NewUUID} top)`
-    NewScriptNote.style.right = `anchor(--${NewUUID} right)`
-    NewScriptNote.querySelector("img").addEventListener("click", (e) => handleToggleNote(e, notesObj))
-    NewScriptNote.dataset.noteID = NewUUID
-    NewScriptNote.id = NewUUID
-    ScriptNotesEL.appendChild(NewScriptNote)
+    ScriptNotesEL.appendChild(newNoteImageEl(notesObj, NewUUID, ScriptNoteTemplate))
     return NewUUID;
 }
 /**
@@ -114,6 +126,8 @@ export function NoteObjToScriptNote(noteData, doc) {
     return NewScriptNote;
 }
 
+
+
 /**
  * 
  * @param {Element} noteEl 
@@ -121,7 +135,6 @@ export function NoteObjToScriptNote(noteData, doc) {
  * @returns {UUIDString}
  */
 function scenePropertiesToNoteObj(noteEl, notesObj) {
-    const NewSceneProperties = document.importNode(ScenePropertyTemplate, true)
     const NewNote = {};
     // length and page number have to updated programatically
     for (const Attribute of noteEl.attributes) {
@@ -138,15 +151,8 @@ function scenePropertiesToNoteObj(noteEl, notesObj) {
         characters.push(CharacterName)
     }
     NewNote["Characters"] = characters.join(", ")
-    const NewUUID = window.crypto.randomUUID()
-    notesObj.SceneProps.newNote(NewNote, NewUUID)
-    NewSceneProperties.style.positionAnchor = "--" + NewUUID
-    NewSceneProperties.style.top = `anchor(--${NewUUID} top)`
-    NewSceneProperties.style.right = `anchor(--${NewUUID} right)`
-    NewSceneProperties.querySelector("img").addEventListener("click", (e) => handleToggleNote(e, notesObj))
-    NewSceneProperties.dataset.noteID = NewUUID
-    NewSceneProperties.id = NewUUID
-    ScenePropertiesEl.appendChild(NewSceneProperties)
+    const NewUUID = notesObj.SceneProps.newNote(NewNote)
+    ScenePropertiesEl.appendChild(newNoteImageEl(notesObj, NewUUID, ScenePropertyTemplate))
     return NewUUID;
 }
 
@@ -277,22 +283,17 @@ export async function loadBlankXMLDoc(script) { // globals
  * @param {Settings} settings 
  */
 export async function loadDefaultSettings(settings) { // globals
-    if (settings.DefaultScriptSettings === null || settings.DefaultPageSettings === null) {
-        fetch("DefaultSettings.xml")
-            .then(res => res.text())
-            .then(text => parseXMLString(text))
-            .then((doc) => {
-                settings.DefaultPageSettings = LoadPageSettings(doc);
-                settings.PageSettings = settings.DefaultPageSettings;
-                settings.DefaultScriptSettings = LoadElSettings(doc);
-                settings.ScriptSettings = settings.DefaultScriptSettings;
-                if (settings.ScriptSettings === null) throw "DEBUG:\t loadDefaultSettings -> Something went wrong loading scriptSettings"
-            })
-            .catch(e => console.warn(e))
-    } else {
-        settings.ScriptSettings = settings.DefaultScriptSettings;
-        settings.PageSettings = settings.DefaultPageSettings
-    }
+    fetch("DefaultSettings.xml")
+        .then(res => res.text())
+        .then(text => parseXMLString(text))
+        .then((doc) => {
+            settings.DefaultPageSettings = LoadPageSettings(doc);
+            settings.PageSettings = settings.DefaultPageSettings;
+            settings.DefaultScriptSettings = LoadElSettings(doc);
+            settings.ScriptSettings = settings.DefaultScriptSettings;
+            if (settings.ScriptSettings === null) throw "DEBUG:\t loadDefaultSettings -> Something went wrong loading scriptSettings"
+        })
+        .catch(e => console.warn(e))
 }
 
 

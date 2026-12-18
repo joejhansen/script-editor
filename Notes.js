@@ -1,22 +1,30 @@
 import { NotesTable } from "./NotesTable.js";
-import { handleToggleNote } from "./ScriptConversion.js";
+import { getSceneLength, numAsClosestFraction } from "./Pagination.js";
+import { newNoteImageEl, ScenePropertiesEl, ScenePropertyTemplate } from "./ScriptConversion.js";
+import { getChildElementIndex } from "./ScriptSettings.js";
+import { State } from "./State.js";
+import { getCharactersInScene } from "./UX.js"
 
-/** @typedef {{Characters: string; Length: string; Page: string; Title: string; Content: string; [key:string]: string}} SceneProperty*/
-/** @typedef {{Scenes: string; Content: string;[key:string]:string}} Character */
-/** @typedef {{Color: string; Content: string; DateModified: string; DateTime: string; Type: string; [key:string]:string}} ScriptNote */
-/** @typedef {{Page:string; Scene:string; Content:string; DateModified:string; DateTime:string; [key:string]:string}} Comment*/
-/** @typedef {{Page:string; Scene:string; Content: string; DateModified:string; DateTime:string; [key:string]:string}} Bookmark */
-/** @typedef {{Page:string; Scene:string; Content: string; DateModified:string; DateTime:string; [key:string]:string}} Beat */
-/** @typedef {{Page:string; Scene:string; Content: string; DateModified:string; DateTime:string; [key:string]:string}} StructurePoint */
-/** @typedef {{Page:string; Scene:string; Effect: string; Content:string; DateModified:string; DateTime:string; [key:string]:string}} Sfx */
-/** @typedef {{Page:string; Scene:string; Effect: string; Content:string; DateModified:string; DateTime:string; [key:string]:string}} Vfx */
-/** @typedef {{Scenes: string; Content: string; DateModified:string; DateTime:string; [key:string]:string}} Prop */
+/** @typedef {{Characters: string; Length: string; Page: string; Title: string; Content: string; [key: string]: string}} SceneProperty*/
+/** @typedef {{Scenes: string; Content: string; [key: string]: string}} Character */
+/** @typedef {{Color: string; Content: string; DateModified: string; DateTime: string; Type: string; [key: string]: string}} ScriptNote */
+/** @typedef {{Page: string; Scene: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} Comment*/
+/** @typedef {{Page: string; Scene: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} Bookmark */
+/** @typedef {{Page: string; Scene: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} Beat */
+/** @typedef {{Page: string; Scene: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} StructurePoint */
+/** @typedef {{Page: string; Scene: string; Effect: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} Sfx */
+/** @typedef {{Page: string; Scene: string; Effect: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} Vfx */
+/** @typedef {{Scenes: string; Content: string; DateModified: string; DateTime: string; [key: string]: string}} Prop */
 
-/** @typedef {{Name:string; Address:string; Owner:string; Manager:string; Insurance:string: Contact:string; Scout:string; [key:string]:string}} Location */
-/** @typedef {{Brand:string; Model:string; Serial:string; Owner:string; Insurance:string; [key:string]:string}} Equipment*/
-/** @typedef {{Name: string; Role:string; Scenes:string; Pages:string; Agent:string; Manager:string; Rate:string;[key:string]:string}} Talent*/
-/** @typedef {{Name:string; Role:string; Department:string; Rate:string; [key:string]:string}} Crew*/
+/** @typedef {{Name: string; Address: string; Owner: string; Manager: string; Insurance: string: Contact: string; Scout: string; [key: string]: string}} Location */
+/** @typedef {{Brand: string; Model: string; Serial: string; Owner: string; Insurance: string; [key: string]: string}} Equipment*/
+/** @typedef {{Name: string; Role: string; Scenes: string; Pages: string; Agent: string; Manager: string; Rate: string; [key: string]: string}} Talent*/
+/** @typedef {{Name: string; Role: string; Department: string; Rate: string; [key: string]: string}} Crew*/
 
+
+/**
+ * Individual note groups as seen above.
+ */
 export class NoteMenu {
     static ImageURLNote = "img/material-icons/ink_pen_64dp_E3E3E3_FILL0_wght100_GRAD0_opsz48.svg";
 
@@ -33,55 +41,6 @@ export class NoteMenu {
         /** @type {HTMLTableElement} */
         this.Table = table;
         this.LastCategory = "";
-    }
-    /**
-     * @returns {HTMLTableElement}
-     */
-    createTable() {
-        /** @type {Object.<string, number>} */
-        let catCols = {};
-        const notes = Object.values(this.Data)
-        const table = document.createElement("table")
-        for (const note of notes) {
-            let colI = 0;
-            for (const cat of Object.keys(note)) {
-                if (!catCols[cat]) { catCols[cat] = colI; colI++ }
-            }
-        }
-        const sortedCatCols = Object.entries(catCols).sort((a, b) => a[1] - b[1])
-        const headRow = document.createElement("tr")
-        for (let colTup of sortedCatCols) {
-            const catCol = document.createElement("th")
-            catCol.setAttribute("contenteditable", "true")
-            catCol.textContent = colTup[0]
-            catCol.addEventListener("focusin", this.handleHeaderFocusIn)
-            catCol.addEventListener("focusout", this.handleCellFocusOut)
-            headRow.appendChild(catCol)
-        }
-        table.appendChild(headRow)
-        for (const id in notes) {
-            const noteRow = document.createElement("tr")
-            noteRow.dataset.id = id;
-            for (let i = 0; i < sortedCatCols.length; i++) {
-                const td = document.createElement("td")
-                td.setAttribute("contenteditable", "true")
-                td.addEventListener("focusout", this.handleCellFocusOut)
-                if (notes[id][sortedCatCols]) td.textContent = notes[id][sortedCatCols]
-                noteRow.appendChild(td)
-            }
-            table.appendChild(noteRow)
-        }
-        return table;
-    }
-    makeNoteTableRow() {
-        // <tr data-note-id="note-2">
-        //      <td><span class="note-chip" data-type="suggestion">Suggestion</span></td>
-        //      <td><button class="notes-row__open" data-action="open-note">Tighten the opening paragraph.</button></td>
-        //      <td>2</td>
-        //      <td>Jordan Lee</td>
-        //      <td><span class="note-status" data-status="open">Open</span></td>
-        //      <td>Nov 10</td>
-        // </tr>
     }
     /**
      * @param {string} id 
@@ -115,7 +74,9 @@ export class NoteMenu {
      * @param {Object.<string,string>} data 
      */
     updateNote(id, data) {
-        this.Data[id] = data;
+        for (const key in data) {
+            this.Data[id][key] = data[key]
+        }
     }
     /**
      * @param {Object.<string,string>} [data={}] 
@@ -125,67 +86,15 @@ export class NoteMenu {
         this.Data[id] = data;
         return id;
     }
-    /**
-     * @param {string} uuid 
-     */
-    deleteNote(uuid) {
-        delete this.Data[uuid];
-    }
-    addRow() {
-        const newRow = document.createElement("tr")
-        const newUUID = this.newNote();
-        newRow.dataset.id = newUUID;
-        for (let i = 0; i < this.Table.children[0].childElementCount; i++) {
-            const td = document.createElement("td")
-            td.setAttribute("contenteditable", "true")
-            td.addEventListener("focusout", this.handleCellFocusOut)
-            newRow.appendChild(td)
-        }
-        this.Table.appendChild(newRow)
+    tryNewNote(data = {}, id = window.crypto.randomUUID()) {
+        if (this.Data[id]) return null;
+        else return this.newNote(data, id)
     }
     /**
-     * @param {string} rowID 
+     * @param {string} id 
      */
-    deleteRow(rowID) {
-        for (const row of this.Table.children) {
-            if (row.dataset.id === rowID) { this.Table.removeChild(row); break; }
-        }
-        this.deleteNote(rowID)
-    }
-    /**
-     * @param {string} name 
-     */
-    addCol(name) {
-        const newTH = document.createElement("th")
-        newTH.textContent = name;
-        newTH.setAttribute("contenteditable", "true")
-        this.Table.children[0].appendChild(newTH)
-        for (let i = 1; i < this.Table.children.length; i++) {
-            const newCell = document.createElement("td")
-            newCell.setAttribute("contenteditable", "true")
-            this.Table.children[i].append(newCell)
-        }
-    }
-    /**
-     * @param {string} name 
-     */
-    deleteCol(name) {
-        let colI = -1;
-        for (const head of this.Table.children[0]) {
-            if (head.textContent === name) colI = head.cellIndex;
-        }
-        if (colI === -1) return;
-        for (const row of this.Table.children) {
-            row.removeChild(row.children[colI])
-        }
-    }
-    /**
-     * @param {HTMLElement} popover 
-     */
-    renderTable(popover) {
-        while (popover.firstChild) popover.removeChild(popover).firstChild;
-        if (this.Table === null) this.Table = this.createTable();
-        popover.appendChild(this.Table)
+    deleteNote(id) {
+        delete this.Data[id];
     }
     /**
      * @param {FocusEvent} e 
@@ -255,7 +164,7 @@ export class NoteMenu {
         NewNotePopover.querySelector(".cancel-note-btn").addEventListener("click", (e) => close(NewNotePopover))
         NewNotePopover.querySelector(".save-note-btn").addEventListener("click", (e) => {
             noteMenu.updateNoteIDField(id, "Content", NewNotePopover.querySelector("#note-body").value)
-            document.querySelector("notes-table").updateNoteRow( id, noteObj, noteType, noteMenu)
+            document.querySelector("notes-table").updateNoteRow(id, noteObj, noteType, noteMenu)
             close(NewNotePopover)
         })
         NewNotePopover.querySelector(".delete-note-btn").addEventListener("click", (e) => {
@@ -285,7 +194,48 @@ export class NoteMenu {
     static fromSave(noteType, data) {
         return new NoteMenu(noteType, data)
     }
-    // addNote()
+
+    /** 
+     * @param {string} id 
+     * @param {Notes} notes 
+     * @returns {HTMLElement} 
+     */
+    newNoteElement(id, notes) {
+        const singular = this.NoteType.replace(" ", "").toLowerCase();
+        const plural = this.NoteType === "Scene Property" ? "sceneproperties" : singular + "s";
+        const singularEl = document.createElement(singular)
+        const imgEl = document.createElement("img");
+        imgEl.src = NoteMenu.ImageURLNote;
+        singularEl.appendChild(imgEl)
+        singularEl.style.positionAnchor = "--" + id
+        singularEl.style.top = `anchor(--${id} top)`
+        singularEl.style.right = `anchor(--${id} right)`
+        singularEl.querySelector("img").addEventListener("click", (e) => notes.toggleNotePopover(e))
+        singularEl.dataset.noteID = id
+        singularEl.id = id
+        let pluralContainer = document.querySelector(plural)
+        if (!pluralContainer) {
+            pluralContainer = document.createElement(plural)
+            document.querySelector("notes").appendChild(pluralContainer)
+        }
+        pluralContainer.appendChild(singularEl)
+        return singularEl
+    }
+    /**
+     * 
+     * @param {string} id 
+     * @param {string} field 
+     * @param {string} data 
+     */
+    updateNoteField(id, field, data) {
+        if (this.Data[id]) {
+            console.warn(`Note of type ${this.NoteType} with ID ${id} does not exist`)
+            return false;
+        }
+        this.Data[id][field] = data;
+        return true;
+    }
+
 }
 
 export class Notes {
@@ -294,19 +244,19 @@ export class Notes {
         ScriptNotes: "Script Note",
         Comments: "Comment",
         Beats: "Beat",
-        StructurePoints: "Structure",
+        StructurePoints: "Structure Point",
         Bookmarks: "Bookmark",
         Sfx: "SFX",
         Vfx: "VFX",
         Props: "Prop",
-        Characters: "Characters",
-        Locations: "Locations",
+        Characters: "Character",
+        Locations: "Location",
         Talent: "Talent",
         Crew: "Crew",
         Equipment: "Equipment"
     }
     /**
-     * Each type of notes category is a record of UUIDs with a sort-of-standard note attached.
+     * Each type of notes category is a record of UUIDs with a sort-of-standard note \ed.
      * @param {NoteMenu} [sceneProps=new NoteMenu("Scene Property")] 
      * @param {NoteMenu} [scriptNotes=new NoteMenu("Script Note")] 
      * @param {NoteMenu} [comments=new NoteMenu("Comment")] 
@@ -352,18 +302,19 @@ export class Notes {
         /** @type {NoteMenu} */ this.Talent = talent
         /** @type {NoteMenu} */ this.Crew = crew
         /** @type {NoteMenu} */ this.Equipment = equipment
+        /** @type {HTMLElement | null} */ this.LastNoteOpened = null;
     }
     loadNotes(scenePropertiesEl, scriptNoteEl) {
         const ScriptNoteTemplate = scriptNoteEl.getElementsByTagName("template")[0].content.querySelector("scriptnote")
         const ScenePropertyTemplate = scenePropertiesEl.getElementsByTagName("template")[0].content.querySelector("sceneproperty")
-        for (const note in this.SceneProps.Data) {
+        for (const noteID in this.SceneProps.Data) {
             /**@type {HTMLElement} */
             const NewSceneProperty = document.importNode(ScenePropertyTemplate, true)
-            NewSceneProperty.style.positionAnchor = "--" + note
-            NewSceneProperty.style.top = `anchor(--${note} top)`
-            NewSceneProperty.style.right = `anchor(--${note} right)`
-            NewSceneProperty.dataset.noteID = note
-            NewSceneProperty.id = note
+            NewSceneProperty.style.positionAnchor = "--" + noteID
+            NewSceneProperty.style.top = `anchor(--${noteID} top)`
+            NewSceneProperty.style.right = `anchor(--${noteID} right)`
+            NewSceneProperty.dataset.noteID = noteID
+            NewSceneProperty.id = noteID
             scenePropertiesEl.appendChild(NewSceneProperty)
         }
         for (const note in this.ScriptNotes.Data) {
@@ -430,7 +381,63 @@ export class Notes {
         const noteMenu = this[noteType]
         const newUUID = noteMenu.newNote(data)
         el.id = newUUID;
-        
+
         return newUUID
+    }
+    /**
+     * @param {Event} e 
+     * @returns 
+     */
+    toggleNotePopover(e) {
+        e.preventDefault();
+        e.stopPropagation()
+        /** @type {HTMLElement} */
+        this.LastNoteOpened?.remove();
+        this.LastNoteOpened = null;
+        const someEl = e.target.parentElement
+        if (this.LastNoteOpened?.parentElement === someEl) return
+        // if (lastNoteOpened) lastNoteOpened.removeChild(lastNoteOpened.lastElementChild)
+        const close = (el) => { this.LastNoteOpened = null; el.remove() }
+        const [thisNoteType, thisNote, noteMenu] = this.getNote(someEl.dataset.noteID)
+        const newNote = NoteMenu.makeNoteTooltipStatic(someEl.dataset.noteID, thisNoteType, thisNote, noteMenu, close)
+        this.LastNoteOpened = newNote;
+        someEl.appendChild(newNote)
+    }
+    /**
+     * @param {HTMLElement} sceneHeadingEl 
+     * @returns {string}
+     */
+    getOrCreateNewScenePropertyID(sceneHeadingEl) {
+        if (!sceneHeadingEl.dataset.noteID) {
+            sceneHeadingEl.dataset.noteID = this.SceneProps.newNote()
+            sceneHeadingEl.style.anchorName = "--" + sceneHeadingEl.dataset.noteID
+            ScenePropertiesEl.appendChild(newNoteImageEl(this, sceneHeadingEl.dataset.noteID, ScenePropertyTemplate))
+
+        }
+        return sceneHeadingEl.dataset.noteID
+    }
+
+    /**
+     * 
+     * @param {HTMLElement} sceneHeadingEl 
+     * @returns {{Length: string; Page: number; Characters: string; Title: string}}
+     */
+    computeSceneProperties(sceneHeadingEl) {
+        const length = numAsClosestFraction(getSceneLength(sceneHeadingEl), 8);
+        return {
+            Length: (length.whole > 0 ? length.whole : "") + (length.numerator ? " " + length.numerator + "/" + length.denominator : ""),
+            Page: getChildElementIndex(sceneHeadingEl.parentElement) + 1,
+            Characters: Array.from(getCharactersInScene(sceneHeadingEl)).join(', '),
+        }
+    }
+
+    /**
+     * @param {HTMLElement} sceneHeadingEl 
+     */
+    updateOrCreateSceneProperty(sceneHeadingEl) {
+        let scenePropID = this.getOrCreateNewScenePropertyID(sceneHeadingEl);
+        this.SceneProps.updateNote(scenePropID, this.computeSceneProperties(sceneHeadingEl));
+        document.querySelector("notes-table").updateNoteRow(scenePropID, this, "Scene Property", this.SceneProps)
+
     }
 }

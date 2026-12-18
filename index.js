@@ -1,3 +1,5 @@
+// Glorified event attacher
+
 import { downloadFDX, downloadPDF } from "./ScriptConversion.js";
 import { dragElement, getCursorPosition, newBlankScript } from "./UX.js";
 import { scalePage as autoScalePage } from "./PageScaler.js";
@@ -20,8 +22,8 @@ const CurrentPageTracker = document.getElementById("current-page")
 const ScenePropertiesEl = document.getElementsByTagName("sceneproperties")[0]
 const ScriptNotesEl = document.getElementsByTagName("scriptnotes")[0]
 const WatermarkPopover = document.getElementById("watermark-wrapper")
-
 let state = new State();
+
 
 window.addEventListener("load", (e) => handleOnLoad(e, state, ScriptWrapper, ScenePropertiesEl, ScriptNotesEl, FileNameInput, NotesTableEl))
 window.addEventListener("visibilitychange", (e) => handleVisibilityChange(e, state, ScriptWrapper, FileNameInput))
@@ -72,10 +74,6 @@ HeaderMenuEl.shadowRoot?.getElementById("style-strikeThrough").addEventListener(
 HeaderMenuEl.shadowRoot?.getElementById("font-select").addEventListener("change", (e) => handleTextStyling(e, ScriptWrapper, e.target.value))
 HeaderMenuEl.shadowRoot?.getElementById("size-select").addEventListener("change", (e) => handleTextStyling(e, ScriptWrapper, e.target.value))
 
-
-
-
-// NotesTable.shadowRoot?.getElementById("all-notes")
 document.getElementById("watermark-save").addEventListener("click", (e) => {
     state.Settings.Watermark = document.getElementById("watermark-input").value
     WatermarkPopover.hidePopover();

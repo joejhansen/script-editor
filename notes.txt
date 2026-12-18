@@ -111,7 +111,16 @@ TODO: Clean up text styling logic
 TODO: Add formatting window for psychos who want to mess with screenplay formatting
 TODO: Add find and go to functionality
 TODO: Add automatically generated scene properties that update for current scene on script reformat
-TODO: make pagination lazy by only re-formatting only page caret is on and after.
+DONE: make pagination lazy by only re-formatting only page caret is on and after.
     In theory, pages above the editing point won't be affected by a reformat
     should make the whole process a lot quicker, especially for late pages on longer scripts
 TODO: Add watermark to PDF and FDX
+    given a 8.5x11 sheet of paper and a string with n amount of letters, what size font should that string be?
+    assume a font size clamp between min and max
+        diagonal is sqrt(8.5^2+11^2) = 13.9inch, but that's from corner to corner for a line, no width
+        tan^-1(8.5/11) = 37.694 deg
+        lengh of sides in terms of original length is directly proportional to the length of the diagonal
+            so a string half the length of the diagonal would have half the length of each side to work with
+                or more accurately, a quarter on each side
+                the hypotenuse of the two sides would intersect with the diagonal string at a 45 degree angle
+            sqrt((8.5/4)^2+(11/4)^2) = sqrt(2.125^2+2.75^2) = 3.475
