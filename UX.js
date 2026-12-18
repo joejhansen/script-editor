@@ -234,11 +234,17 @@ export function pruneEmptyInlineNodes(root) {
 export function reformatScreenplay(currentElement, currentPage, scriptWrapper, state, fileNameInput) {
     const lastScrollPosition = saveScrollPosition(scriptWrapper);
     let lastCursorPosition = getCursorPosition(currentElement)
-    const [allElements, combinedCurrentElement, combinedLastCursorPosition] = getAllScreenplayElements(currentElement, lastCursorPosition);
+    const currentPageI = getChildElementIndex(currentPage);
+    const [allElements, combinedCurrentElement, combinedLastCursorPosition] = getAllScreenplayElements(currentElement, lastCursorPosition, currentPageI);
     currentElement = combinedCurrentElement
     lastCursorPosition = combinedLastCursorPosition
     const [newPages, newCurrentElement, newLastCursorPosition] = paginateScreenplay(allElements, currentElement, lastCursorPosition)
-    scriptWrapper.innerHTML = ""
+    for (let i = currentPageI; i < scriptWrapper.childElementCount; i++) {
+        scriptWrapper.children[i].replaceWith(newPages.shift());
+    }
+    if (newPages.length) {
+        scriptWrapper.appendChild(newPages.shift())
+    }
     currentElement = newCurrentElement
     lastCursorPosition = newLastCursorPosition
     for (const newPage of newPages) {
@@ -250,7 +256,7 @@ export function reformatScreenplay(currentElement, currentPage, scriptWrapper, s
 
 /**
  * @param {HTMLElement} currentElement 
- * @returns {[HTMLElement[], HTMLElementEventMap, number]}
+ * @returns {[HTMLElement[], HTMLElement, number]}
  */
 export function getAllScreenplayElements(currentElement = null, lastCursorPosition = -1, startFromPageIndex = 0) {
     let allElements = [];

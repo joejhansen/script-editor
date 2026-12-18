@@ -76,7 +76,7 @@ ABANDONED-ISH: add navigator (gotta figure out a different solution for this)
         export to csv for all of the above
 
 7/21/26
-DONE-ISH: implement print to pdf with pdf-lib
+DONE: implement print to pdf with pdf-lib
 DONE: actually implement title page editing and print to pdf
 
 7/23/26
@@ -110,7 +110,7 @@ TODO: production notes
 TODO: Clean up text styling logic
 TODO: Add formatting window for psychos who want to mess with screenplay formatting
 TODO: Add find and go to functionality
-TODO: Add automatically generated scene properties that update for current scene on script reformat
+DONE: Add automatically generated scene properties that update for current scene on script reformat
 DONE: make pagination lazy by only re-formatting only page caret is on and after.
     In theory, pages above the editing point won't be affected by a reformat
     should make the whole process a lot quicker, especially for late pages on longer scripts
@@ -124,3 +124,7 @@ TODO: Add watermark to PDF and FDX
                 or more accurately, a quarter on each side
                 the hypotenuse of the two sides would intersect with the diagonal string at a 45 degree angle
             sqrt((8.5/4)^2+(11/4)^2) = sqrt(2.125^2+2.75^2) = 3.475
+
+12/18/26: Fixes for mobile
+TODO: Fix in-script note icons not showing up
+TODO: be able to zoom-in/out of the page rather than the entire web page

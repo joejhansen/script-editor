@@ -27,7 +27,7 @@ import { getCharactersInScene } from "./UX.js"
  */
 export class NoteMenu {
     static ImageURLNote = "img/material-icons/ink_pen_64dp_E3E3E3_FILL0_wght100_GRAD0_opsz48.svg";
-
+    static EditableFields = ["Type", "Insurance", "Owner", "Title"]
     /**
      * @param {string} [noteType="Note"] 
      * @param {Object.<string,Object.<string,string>>} data 
@@ -42,33 +42,10 @@ export class NoteMenu {
         this.Table = table;
         this.LastCategory = "";
     }
-    /**
-     * @param {string} id 
-     * @param {string} cat 
-     * @param {string} data 
-     */
-    updateNoteContent(id, cat, data) {
-        this.Data[id][cat] = data;
-    }
-    updateNoteIDField(id, field, data) {
-        this.Data[id][field] = data
-    }
-    updateNoteTable(id, data, table) {
 
-    }
-    /**
-     * @param {string} oldKey 
-     * @param {string} newKey 
-     * @returns 
-     */
-    updateNoteCat(oldKey, newKey) {
-        if (oldKey === newKey) return;
-        for (const note of Object.entries(data)) {
-            if (!note[oldKey]) continue;
-            note[newKey] = note[oldKey]
-            delete note[oldKey]
-        }
-    }
+
+
+    
     /**
      * @param {string} id 
      * @param {Object.<string,string>} data 
@@ -97,29 +74,6 @@ export class NoteMenu {
         delete this.Data[id];
     }
     /**
-     * @param {FocusEvent} e 
-     */
-    handleHeaderFocusIn(e) {
-        e.stopPropagation()
-        const cell = e.target
-        if (cell.tagName === "TH") {
-            this.LastCategory = e.target.textContent;
-        }
-    }
-    /**
-     * @param {FocusEvent} e 
-     */
-    handleCellFocusOut(e) {
-        e.stopPropagation()
-        /** @type {HTMLTableCellElement} */
-        const cell = e.target;
-        if (cell.tagName === "TD") {
-            this.updateNoteContent(cell.parentElement.dataset.id, this.Table.children[cell.cellIndex].textContent, cell.textContent)
-        } else if (cell.tagName === "TH") {
-            this.updateNoteCat(this.LastCategory, e.target.textContent)
-        }
-    }
-    /**
      * @param {string} id 
      * @returns {HTMLElement | null}
      */
@@ -133,10 +87,10 @@ export class NoteMenu {
      * @param {Object.<string,string>} noteObj 
      * @param {NoteMenu} noteMenu 
      * @param {(el:HTMLElement) => void} close 
-     * @returns {Node}
+     * @returns {HTMLElement}
      */
     static makeNoteTooltipStatic(id, noteType, noteObj, noteMenu, close) {
-        /** @type {Node} */
+        /** @type {HTMLElement} */
         const NewNotePopover = document.importNode(document.getElementById("template-note-popover").content, true).firstElementChild
         NewNotePopover.querySelector("#note-popover-title").textContent = noteType
         const NoteFields = NewNotePopover.querySelector("table")
@@ -153,6 +107,7 @@ export class NoteMenu {
             const newData = document.createElement("td")
             newData.dataset.bind = note
             newData.textContent = note === "DateModified" || note === "DateTime" ? new Date(noteObj[note]).toLocaleString() : noteObj[note]
+            if (this.EditableFields.includes(note)) newData.setAttribute("contentEditable", "true")
             newRow.appendChild(newHeading)
             newRow.appendChild(newData)
             NoteFields.appendChild(newRow)
@@ -163,7 +118,14 @@ export class NoteMenu {
         NewNotePopover.querySelector(".close-note-btn").addEventListener("click", (e) => close(NewNotePopover))
         NewNotePopover.querySelector(".cancel-note-btn").addEventListener("click", (e) => close(NewNotePopover))
         NewNotePopover.querySelector(".save-note-btn").addEventListener("click", (e) => {
-            noteMenu.updateNoteIDField(id, "Content", NewNotePopover.querySelector("#note-body").value)
+            let updatedData = {};
+            for (let td of NewNotePopover.querySelectorAll("td")){
+                if (this.EditableFields.includes(td.dataset.bind)){
+                    updatedData[td.dataset.bind] = td.textContent
+                }
+            }
+            updatedData["Content"] = NewNotePopover.querySelector("#note-body").value;
+            noteMenu.updateNote(id, updatedData)
             document.querySelector("notes-table").updateNoteRow(id, noteObj, noteType, noteMenu)
             close(NewNotePopover)
         })
