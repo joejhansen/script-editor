@@ -99,7 +99,6 @@ export class NotesTable extends HTMLElement {
             }
             return
         }
-        console.log(by)
         const DataTypeString = Notes.KeysToStrings[by].toLowerCase().split(" ").join("-")
         for (const row of TBody.children) {
             if (row.dataset.type === DataTypeString) row.classList.remove("hidden")

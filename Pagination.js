@@ -228,7 +228,7 @@ const overflowsPage = (page, pageHeightPx) => page.scrollHeight > pageHeightPx;
 
 function measureHeights(elements, options, maxPageHeightPx) {
     const sandbox = document.createElement('div');
-    Object.assign(sandbox.style, { position: 'absolute', left: '-99999px', top: '0', pointerEvents: 'none' });
+    Object.assign(sandbox.style, { position: 'absolute', left: '-99999px', top: '0', pointerEvents: 'none', webkitTextSizeAdjust: '100%', textSizeAdjust: '100%' });
     sandbox.style.boxSizing = "border-box"
     const measurePage = createPage(options);
     measurePage.classList.add("measurer")
@@ -242,13 +242,9 @@ function measureHeights(elements, options, maxPageHeightPx) {
     measurePage.appendChild(frag);           // one write
     let currentPageHeight = 0;
     const heights = clones.map((c) => {
-        let elementHeight = c.getBoundingClientRect().height
+        let elementHeight = parseFloat(getComputedStyle(c).height) + parseFloat(getComputedStyle(c).paddingTop)
         currentPageHeight += elementHeight
         if (currentPageHeight > maxPageHeightPx) {
-            // const maybePadding = getComputedStyle(c).paddingTop
-            // elementHeight -= parseInt(maybePadding.substring(0, maybePadding.indexOf('p')))
-            // if (c.tagName !== "DIALOGUE") {
-            // }
             currentPageHeight = elementHeight
         }
         return elementHeight
@@ -387,7 +383,7 @@ export function getSceneLength(el) {
         currentPage = currentPage.nextSibling
         currentEl = currentPage?.firstChild
     }
-    const PageInnerHeightPixels = (DEFAULT_PAGE_HEIGHT_INCHES - DEFAULT_BOTTOM_MARGIN_INCHES - DEFAULT_TOP_MARGIN_INCHES) * PIXELS_PER_INCH
+    const PageInnerHeightPixels = (DEFAULT_PAGE_HEIGHT_INCHES - DEFAULT_BOTTOM_MARGIN_INCHES - DEFAULT_TOP_MARGIN_INCHES) * PIXELS_PER_INCH * getCurrentScale();
     return (currentScrollHeight / PageInnerHeightPixels)
 }
 /**

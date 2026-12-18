@@ -3,7 +3,7 @@ import { handleTextStyling, STYLE_CLASSES } from "./InlineStyling.js"
 import { saveCurrentScreenplay, tryGetLastScreenplay } from "./LocalStorage.js"
 import { Notes } from "./Notes.js"
 import { NotesTable } from "./NotesTable.js"
-import { scalePage } from "./PageScaler.js"
+import { getCurrentScale, getEffectivePageHeight, scalePage } from "./PageScaler.js"
 import { getLastSceneHeading, paginateScreenplay } from "./Pagination.js"
 import { Script } from "./Script.js"
 import { getCharacterInfo, loadBlankXMLDoc, loadDefaultSettings, loadTitlePage, parseXMLFromFile, XMLtoHTML } from "./ScriptConversion.js"
@@ -149,7 +149,6 @@ export function handleKeyDown(event, state, scriptWrapper, fileNameInput) {
  */
 export function handleKeyUp(event, state, scriptWrapper, CurrentPageTracker, fileNameInput) { // globals
     event.stopPropagation();
-    console.log(document.getSelection())
     const [child, currentPage] = getScriptElementAndCurrentPage(document.getSelection().anchorNode, state, scriptWrapper, fileNameInput)
     CurrentPageTracker.value = getChildElementIndex(currentPage) + 1
     if (ARROW_KEYS.includes(event.key)) handleArrowKeysUp(event, child, currentPage, state)
@@ -225,6 +224,9 @@ export function handleInput(event, state, scriptWrapper, fileNameInput, notesTab
  * @param {Element} el
  * @param {Element} currentPage
  * @param {State} state
+ * @param {HTMLElement} scriptWrapper 
+ * @param {HTMLElement} currentPageTracker 
+ * @param {HTMLElement} fileNameInput 
  */
 function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPageTracker, fileNameInput) { // globals
     event.preventDefault()
@@ -238,7 +240,7 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
         let newElement = el.cloneNode(0);
         newElement.innerHTML = '<br>';
         currentPage.insertBefore(newElement, el)
-        if (currentPage.scrollHeight > PIXELS_PER_INCH * DEFAULT_PAGE_HEIGHT_INCHES) reformatScreenplay(el, currentPage, scriptWrapper, state, fileNameInput)
+        if (currentPage.scrollHeight > getEffectivePageHeight()) reformatScreenplay(el, currentPage, scriptWrapper, state, fileNameInput)
         currentPageTracker.value = getChildElementIndex(newElement.parentElement) + 1
         if (el.dataset.suggestion) el.dataset.suggestion = "";
         if (el.textContent && el.tagName === "CHARACTER") handleUnfocusCharacter(el, state.Script)
@@ -249,7 +251,6 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
             state.Notes.updateOrCreateSceneProperty(maybeLastSceneHeading);
         }
         return;
-
     }
     const tailRange = document.createRange()
     tailRange.setStart(cursorRange.startContainer, cursorRange.startOffset)
@@ -280,7 +281,7 @@ function handleEnterKey(event, el, currentPage, state, scriptWrapper, currentPag
     ensureLineHasContent(newElement)
 
     currentPage.insertBefore(newElement, el.nextSibling)
-    if (currentPage.scrollHeight > PIXELS_PER_INCH * DEFAULT_PAGE_HEIGHT_INCHES) reformatScreenplay(el, currentPage, scriptWrapper, state, fileNameInput)
+    if (currentPage.scrollHeight > getEffectivePageHeight()) reformatScreenplay(el, currentPage, scriptWrapper, state, fileNameInput)
     setCursorPosition(newElement, 0, state.Navigation)
     currentPageTracker.value = getChildElementIndex(newElement.parentElement) + 1
 
@@ -617,7 +618,7 @@ export function handlePageTracker(e, navigation, scriptWrapper) {
     if (e.target.value <= 0) e.target.value = 1;
     else if (e.target.value > scriptWrapper.childElementCount) e.target.value = scriptWrapper.childElementCount;
     setCursorPosition(scriptWrapper.children[e.target.value - 1].firstChild, 0, navigation)
-    restoreScrollPosition({ top: (e.target.value - 1) * (DEFAULT_PAGE_HEIGHT_INCHES * PIXELS_PER_INCH + DEFAULT_FONT_SIZE_PIXELS) + 1, left: 0 }, scriptWrapper)
+    restoreScrollPosition({ top: (e.target.value - 1) * (DEFAULT_PAGE_HEIGHT_INCHES * PIXELS_PER_INCH + DEFAULT_FONT_SIZE_PIXELS * getCurrentScale()) + 1, left: 0 }, scriptWrapper)
 }
 
 /**
