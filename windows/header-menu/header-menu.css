@@ -40,7 +40,8 @@ select:focus-visible,
     outline-offset: -2px
 }
 
-.stack:has(label+input), .stack:has(label+select) {
+.stack:has(label+input),
+.stack:has(label+select) {
     display: flex;
     height: 100%;
     justify-content: flex-end;
@@ -55,7 +56,8 @@ select:focus-visible,
             input {
                 width: 15ch;
             }
-            label{
+
+            label {
                 padding-top: .25rem;
             }
         }
@@ -288,6 +290,20 @@ select {
     border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 12px
+}
+
+a:visited {
+    color: var(--ink);
+}
+
+a {
+    color: var(--ink);
+    height: 100%;
+    text-decoration: none;
+
+    >button {
+        height: 100%
+    }
 }
 
 @media print {

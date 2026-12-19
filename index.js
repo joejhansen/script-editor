@@ -22,11 +22,12 @@ const CurrentPageTracker = document.getElementById("current-page")
 const ScenePropertiesEl = document.getElementsByTagName("sceneproperties")[0]
 const ScriptNotesEl = document.getElementsByTagName("scriptnotes")[0]
 const WatermarkPopover = document.getElementById("watermark-wrapper")
+const WatermarkInput = HeaderMenuEl.shadowRoot?.querySelector("#Watermark");
 let state = new State();
 
 
-window.addEventListener("load", (e) => handleOnLoad(e, state, ScriptWrapper, ScenePropertiesEl, ScriptNotesEl, FileNameInput, NotesTableEl))
-window.addEventListener("visibilitychange", (e) => handleVisibilityChange(e, state, ScriptWrapper, FileNameInput))
+window.addEventListener("load", (e) => handleOnLoad(e, state, ScriptWrapper, ScenePropertiesEl, ScriptNotesEl, FileNameInput, NotesTableEl, WatermarkInput))
+window.addEventListener("visibilitychange", (e) => handleVisibilityChange(e, state, ScriptWrapper, FileNameInput, WatermarkInput))
 window.addEventListener("resize", autoScalePage)
 
 for (let optMenuBtn of document.getElementsByClassName("option-menu-button")) {
@@ -47,7 +48,7 @@ document.getElementById("script-upload").addEventListener("change", (e) => handl
 
 HeaderMenuEl.shadowRoot?.getElementById("add-note-button").addEventListener("click", (e) => handleShowAddNotePopover(e, state, ScriptWrapper, FileNameInput, AddNotePopoverEl))
 HeaderMenuEl.shadowRoot?.getElementById("download-fdx").addEventListener("click", (e) => downloadFDX(e, state, TitlePageButton, FileNameInput))
-HeaderMenuEl.shadowRoot?.getElementById("download-pdf").addEventListener('click', (e) => downloadPDF(e, state.Navigation, TitlePageButton, FileNameInput))
+HeaderMenuEl.shadowRoot?.getElementById("download-pdf").addEventListener('click', (e) => downloadPDF(e, state.Navigation, TitlePageButton, FileNameInput, WatermarkInput.value))
 HeaderMenuEl.shadowRoot?.getElementById("new-blank").addEventListener("click", (e) => newBlankScript(state, ScriptWrapper, FileNameInput, NotesTableEl))
 HeaderMenuEl.shadowRoot?.getElementById("menu-button-open").addEventListener("click", (e) => document.getElementById("script-upload").click())
 HeaderMenuEl.shadowRoot?.getElementById("undo-button").addEventListener("click", (e) => state.UndoStack.undo(state.Navigation.EditingTitlePage, ScriptWrapper))

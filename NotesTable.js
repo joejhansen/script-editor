@@ -190,7 +190,7 @@ export class NotesTable extends HTMLElement {
         const TBody = this.shadowRoot.querySelector("tbody")
         // TBody.innerHTML = ""
         for (const NoteType in notes) {
-            if (NoteType === "this.LastNoteOpened") continue;
+            if (NoteType === "LastNoteOpened") continue;
             for (const NoteID in notes[NoteType].Data) {
                 TBody.appendChild(this.makeTableRow(notes[NoteType].Data[NoteID], NoteID, NoteType, notes[NoteType]))
             }

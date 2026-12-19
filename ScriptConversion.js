@@ -6,7 +6,7 @@ import { ALL_CAPS_ELEMENTS, DEFAULT_FONT_SIZE_PIXELS, DEFAULT_FONT_SIZE_POINTS, 
 import { State } from "./State.js";
 import { getAllScreenplayElements, getElementMaxWidth } from "./UX.js";
 
-const { PDFDocument, StandardFonts, rgb } = PDFLib
+const { PDFDocument, StandardFonts, rgb, degrees } = PDFLib
 const { fontkit } = window.fontkit
 
 /** @typedef {`${string}-${string}-${string}-${string}-${string}`} UUIDString*/
@@ -74,7 +74,7 @@ export function newNoteImageEl(notesObj, noteID, template) {
     newNoteImageEl.style.right = `anchor(--${noteID} right)`
     newNoteImageEl.querySelector("img").addEventListener("click", (e) => notesObj.toggleNotePopover(e))
     newNoteImageEl.dataset.noteID = noteID
-    newNoteImageEl.id = noteID
+    newNoteImageEl.classList.add(noteID)
     return newNoteImageEl
 }
 
@@ -198,10 +198,12 @@ function EltoHTML(el, notes) {
             const NewUUID = scriptNoteToNoteObj(tag, notes);
             newEl.dataset.noteID = NewUUID;
             newEl.style.anchorName = "--" + NewUUID
+            newEl.classList.add(NewUUID)
         } else if (tag.tagName === "SceneProperties") {
             const NewUUID = scenePropertiesToNoteObj(tag, notes);
             newEl.dataset.noteID = NewUUID
             newEl.style.anchorName = "--" + NewUUID
+            newEl.classList.add(NewUUID)
         } else if (tag.tagName === "Text") {
             if (tag.hasAttribute("Style")) {
                 const styles = tag.getAttribute("Style").toLowerCase().replace('+', ' ').replace("allcaps", '')
@@ -519,7 +521,7 @@ export function downloadFDX(event, state, titlePageButton, fileNameInput) { // g
 /**
  * @param {Event} e 
  */
-export async function downloadPDF(e, navigation, titlePageButton, fileNameInput) { // globals
+export async function downloadPDF(e, navigation, titlePageButton, fileNameInput, watermark) { // globals
     e.preventDefault()
     const LetterPageWidth = DEFAULT_PAGE_WIDTH_INCHES * POINTS_PER_INCH;
     const LetterPageHeight = DEFAULT_PAGE_HEIGHT_INCHES * POINTS_PER_INCH;
@@ -543,7 +545,7 @@ export async function downloadPDF(e, navigation, titlePageButton, fileNameInput)
         }
         addPagesToDoc(document.getElementsByClassName("page"), pdfDoc, LetterPageWidth, LetterPageHeight, fonts, sceneCount)
         titlePageButton.click()
-        addPagesToDoc(document.getElementsByClassName('page'), pdfDoc, LetterPageWidth, LetterPageHeight, fonts, sceneCount)
+        addPagesToDoc(document.getElementsByClassName('page'), pdfDoc, LetterPageWidth, LetterPageHeight, fonts, sceneCount, watermark)
         const pdfBytes = await pdfDoc.save();
         triggerDownload(pdfBytes, fileNameInput.value + '.pdf');
 
@@ -647,6 +649,18 @@ function getTextNodeStyles(textNode) {
     }
     return res;
 }
+
+async function addWatermark(pdfDoc, font, text = 'CONFIDENTIAL') {
+
+    for (const page of pdfDoc.getPages()) {
+        const { width, height } = page.getSize();
+        const size = 60;
+        const textWidth = font.widthOfTextAtSize(text, size);
+
+
+    }
+}
+
 /**
  * @param {HTMLElement[]} allPages 
  * @param {*} pdfDoc 
@@ -654,8 +668,9 @@ function getTextNodeStyles(textNode) {
  * @param {number} LetterPageHeight 
  * @param {{regular:any,bold:any,italic:any,boldItalic:any}} fonts 
  * @param {number} sceneCount 
+ * @param {string | undefined} watermark
  */
-function addPagesToDoc(allPages, pdfDoc, LetterPageWidth, LetterPageHeight, fonts, sceneCount) {
+function addPagesToDoc(allPages, pdfDoc, LetterPageWidth, LetterPageHeight, fonts, sceneCount, watermark = "") {
     let lastUsedCharacter = "";
     let dialogueContinued = false;
     for (let i = 0; i < allPages.length; i++) {
@@ -752,6 +767,23 @@ function addPagesToDoc(allPages, pdfDoc, LetterPageWidth, LetterPageHeight, font
                 dialogueContinued = false;
                 pdfPage.drawText(`${lastUsedCharacter} (CONT'D)`, { x: 3.5 * POINTS_PER_INCH, y: LetterPageHeight - elCoords.y, size: fontSize, font: initialFont, color })
             }
+        }
+        if (watermark.length) {
+            const angle = Math.PI / 4;
+            const { width, height } = pdfPage.getSize();
+            const size = 60;
+            const textHeight = fonts.regular.heightAtSize(size, { descender: false });
+            const thisFont = fonts.regular
+            const textWidth = fonts.regular.widthOfTextAtSize(watermark, size);
+            pdfPage.drawText(watermark, {
+                x: width / 2 - (textWidth / 2) * Math.cos(angle) + (textHeight / 2) * Math.sin(angle),
+                y: height / 2 - (textWidth / 2) * Math.sin(angle) - (textHeight / 2) * Math.cos(angle),
+                size,
+                thisFont,
+                color: rgb(0.5, 0.5, 0.5),
+                opacity: 0.3,
+                rotate: degrees(45),
+            });
         }
     }
 }

@@ -14,6 +14,7 @@ export const LAST_SCRIPT_NOTES_KEY = "lastScriptNotes"
 export const LAST_SCENE_PROPERTIES_KEY = "lastSceneProperties"
 export const LAST_PAGE_SETTINGS_KEY = "lastPageSettings"
 export const LAST_NOTES_KEY = "lastNotes"
+export const LAST_WATERMARK_KEY = "lastWatermark"
 
 /**
  * 
@@ -31,6 +32,7 @@ export const LAST_NOTES_KEY = "lastNotes"
  * @param {HTMLElement} scenePropertiesEl
  * @param {import("./ScriptSettings").PageSettings} pageSettings
  * @param {Notes} notes
+ * @param {string} watermark
  */
 export function saveCurrentScreenplay(
     e,
@@ -46,7 +48,8 @@ export function saveCurrentScreenplay(
     // scriptNotesEl,
     // scenePropertiesEl,
     pageSettings,
-    notes
+    notes,
+    watermark,
 ) {
     if (document.visibilityState === "hidden") {
         const xmlString = new XMLSerializer().serializeToString(originalXML);
@@ -65,6 +68,7 @@ export function saveCurrentScreenplay(
         // localStorage.setItem(LAST_SCENE_PROPERTIES_KEY, scenePropertiesEl.innerHTML)
         localStorage.setItem(LAST_PAGE_SETTINGS_KEY, JSON.stringify(pageSettings))
         localStorage.setItem(LAST_NOTES_KEY, JSON.stringify(notes))
+        localStorage.setItem(LAST_WATERMARK_KEY, watermark)
     }
 }
 /**
@@ -87,6 +91,7 @@ export function tryGetLastScreenplay() {
     // const lastSceneProperties = localStorage.getItem(LAST_SCENE_PROPERTIES_KEY)
     const lastPageSettings = localStorage.getItem(LAST_PAGE_SETTINGS_KEY)
     const lastNotes = localStorage.getItem(LAST_NOTES_KEY)
+    const lastWatermark = localStorage.getItem(LAST_WATERMARK_KEY)
 
     if (lastScreenplay) {
         const domParser = new DOMParser()
@@ -108,7 +113,8 @@ export function tryGetLastScreenplay() {
             // lastScriptNotes,
             // lastSceneProperties,
             lastPageSettings ? JSON.parse(lastPageSettings) : null,
-            lastNotes ? JSON.parse(lastNotes) : null
+            lastNotes ? JSON.parse(lastNotes) : null,
+            lastWatermark ?? "",
         ]
     } else {
         return [false, null, null, null, null, null, null, null, null, null, null, null, null]

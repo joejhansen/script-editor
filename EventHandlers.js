@@ -21,7 +21,7 @@ import { ALIGNMENT_SHORTCUT_KEYS, ALIGNMENT_SHORTCUT_TO_RULE, ARROW_KEYS, change
 * @param {HTMLElement} fileNameInput 
 * @param {NotesTable} notesTableEl 
 */
-export function handleOnLoad(e, state, scriptWrapper, scenePropertiesEl, scriptNotesEl, fileNameInput, notesTableEl) { // globals
+export function handleOnLoad(e, state, scriptWrapper, scenePropertiesEl, scriptNotesEl, fileNameInput, notesTableEl, watermarkInput) { // globals
     scalePage()
 
     let [ok,
@@ -34,7 +34,8 @@ export function handleOnLoad(e, state, scriptWrapper, scenePropertiesEl, scriptN
         lastCursorPosition,
         lastTitlePage,
         lastPageSettings,
-        lastNotes] = tryGetLastScreenplay()
+        lastNotes,
+        lastWatermark] = tryGetLastScreenplay()
     if (ok) {
         scriptWrapper.innerHTML = lastScript ? lastScript : `<div class="page"><sceneheading><br></sceneheading></div>`
         state.Script.ScriptInnerHTML = lastScript ? lastScript : `<div class="page"><sceneheading><br></sceneheading></div>`
@@ -79,6 +80,7 @@ export function handleOnLoad(e, state, scriptWrapper, scenePropertiesEl, scriptN
         }
         else setCursorPosition(state.Navigation.LastFocusedElement, 0, state.Navigation)
         removeUndoIDs(scriptWrapper)
+        watermarkInput.value = lastWatermark
     } else {
         newBlankScript(state, scriptWrapper, fileNameInput, notesTableEl);
     }
@@ -120,6 +122,9 @@ export function handleFileInput(event, state, scriptWrapper, fileNameInput, note
         const [screenplayPages, _, __] = paginateScreenplay(XMLtoHTML(doc, state.Notes));
         for (const page of screenplayPages) {
             scriptWrapper.appendChild(page);
+        }
+        for (let id in state.Notes.ScriptNotes.Data) {
+            state.Notes.ScriptNotes.Data[id].Page = getChildElementIndex(scriptWrapper.getElementsByClassName(id)[0].parentElement) + 1
         }
         fileNameInput.value = file.name.substring(0, file.name.length - 4)
         switchLastFocusedElement(scriptWrapper.firstChild.firstChild, state.Navigation)
@@ -635,8 +640,11 @@ export function handleElementPicker(e, state, scriptWrapper, fileNameInput) {
 /**
  * @param {Event} e 
  * @param {State} state
+ * @param {HTMLElement} scriptWrapper 
+ * @param {HTMLInputElement} fileNameInput 
+ * @param {HTMLInputElement} watermarkInput 
  */
-export function handleVisibilityChange(e, state, scriptWrapper, fileNameInput) {
+export function handleVisibilityChange(e, state, scriptWrapper, fileNameInput, watermarkInput) {
     saveCurrentScreenplay(
         e,
         state.Script.OriginalXML,
@@ -649,7 +657,8 @@ export function handleVisibilityChange(e, state, scriptWrapper, fileNameInput) {
         state.Script.CharacterSet,
         state.Navigation.LastFocusedElement,
         state.Settings.PageSettings,
-        state.Notes
+        state.Notes,
+        watermarkInput.value
     )
 }
 

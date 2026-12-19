@@ -174,7 +174,7 @@ export class NoteMenu {
         singularEl.style.right = `anchor(--${id} right)`
         singularEl.querySelector("img").addEventListener("click", (e) => notes.toggleNotePopover(e))
         singularEl.dataset.noteID = id
-        singularEl.id = id
+        singularEl.classList.add(id)
         let pluralContainer = document.querySelector(plural)
         if (!pluralContainer) {
             pluralContainer = document.createElement(plural)
@@ -276,17 +276,17 @@ export class Notes {
             NewSceneProperty.style.top = `anchor(--${noteID} top)`
             NewSceneProperty.style.right = `anchor(--${noteID} right)`
             NewSceneProperty.dataset.noteID = noteID
-            NewSceneProperty.id = noteID
+            NewSceneProperty.classList.add(noteID)
             scenePropertiesEl.appendChild(NewSceneProperty)
         }
-        for (const note in this.ScriptNotes.Data) {
+        for (const noteID in this.ScriptNotes.Data) {
             /**@type {HTMLElement} */
             const NewScriptNote = document.importNode(ScriptNoteTemplate, true)
-            NewScriptNote.style.positionAnchor = "--" + note
-            NewScriptNote.style.top = `anchor(--${note} top)`
-            NewScriptNote.style.right = `anchor(--${note} right)`
-            NewScriptNote.dataset.noteID = note
-            NewScriptNote.id = note
+            NewScriptNote.style.positionAnchor = "--" + noteID
+            NewScriptNote.style.top = `anchor(--${noteID} top)`
+            NewScriptNote.style.right = `anchor(--${noteID} right)`
+            NewScriptNote.dataset.noteID = noteID
+            NewScriptNote.classList.add(noteID)
             scriptNoteEl.appendChild(NewScriptNote)
         }
     }
@@ -342,7 +342,7 @@ export class Notes {
         /** @type {NoteMenu} */
         const noteMenu = this[noteType]
         const newUUID = noteMenu.newNote(data)
-        el.id = newUUID;
+        el.classList.add(newUUID);
 
         return newUUID
     }

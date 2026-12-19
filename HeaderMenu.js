@@ -185,7 +185,7 @@ export class HeaderMenu extends HTMLElement {
                             { label: "Statistics", icon: "statistics", size: "lg" },
                             { label: "Budget", icon: "budget", size: "lg" },
                             { label: "Locations", icon: "location", size: "lg" },
-                            { label: "Register with WGA", icon: "register", size: "lg" }
+                            { label: "Register with WGA", icon: "register", size: "lg", link: "https://www.wgawregistry.org/" }
                         ]
                     },
                     {
@@ -201,8 +201,8 @@ export class HeaderMenu extends HTMLElement {
                 name: "Help", groups: [
                     {
                         name: "Help", items: [
-                            { label: "README.md", icon: "readme", size: 'lg' },
-                            { label: "GitHub", icon: 'gh', size: 'lg', fill: "currentColor" }
+                            { label: "README.md", icon: "readme", size: 'lg', link: "https://github.com/joejhansen/script-editor/blob/main/README.md" },
+                            { label: "GitHub", icon: 'gh', size: 'lg', fill: "currentColor", link: "https://github.com/joejhansen/script-editor" }
                         ]
                     }
                 ]
@@ -217,9 +217,16 @@ export class HeaderMenu extends HTMLElement {
             b.id = it.id ?? "";
             b.title = it.title || it.label || '';
             b.innerHTML = (it.icon ? it.fill ? svgWithFill(it.icon, it.fill) : svg(it.icon) : '') + (it.label && (it.size === 'lg' || !it.icon || it.showLabel) ? `<span>${it.label}</span>` : '');
-            b.onmousedown = e => e.preventDefault();               /* keep text selection in the page */
             if (it.toggle) { b.setAttribute('aria-pressed', !!it.on); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); it.fn(v) } }
-            return b;
+            if (it.link) {
+                const a = document.createElement("a");
+                a.href = it.link;
+                a.rel = "noreferer"
+                a.appendChild(b)
+                return a
+            } else {
+                return b;
+            }
         }
         function makeSection(it) {
             const s = document.createElement('section');
